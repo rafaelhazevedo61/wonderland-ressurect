@@ -4,6 +4,7 @@ import json
 import math
 import re
 import tempfile
+import time
 from pathlib import Path
 from PIL import Image
 
@@ -11,6 +12,18 @@ def identifier(value):
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", value):
         raise ValueError("Use lowercase identifiers: letters, digits, underscores")
     return value
+
+def publish(stage, target):
+    for attempt in range(6):
+        if target.exists():
+            raise FileExistsError(target)
+        try:
+            stage.rename(target)
+            return
+        except PermissionError as exc:
+            if attempt == 5:
+                raise PermissionError("Cannot publish character; close Godot and Explorer, then retry") from exc
+            time.sleep(0.5 * (attempt + 1))
 
 def export(root, client, character, selections):
     character = identifier(character)
@@ -57,7 +70,7 @@ def export(root, client, character, selections):
     w,h = max(2,2*rx),max(2,2*ry)
     if w>4096 or h>4096:
         raise ValueError("Canvas too large")
-    with tempfile.TemporaryDirectory(dir=parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix='.wr-export-', dir=client.parent) as tmp:
         stage=Path(tmp)/character
         stage.mkdir()
         resources, entries = [], []
@@ -82,7 +95,7 @@ def export(root, client, character, selections):
             entries.append('{"frames": ['+", ".join(refs)+'], "loop": '+str(loop).lower()+', "name": &"'+name+'", "speed": '+str(fps)+'}')
         (stage/"frames.tres").write_text('[gd_resource type="SpriteFrames" load_steps='+str(len(resources)+1)+' format=3]\n\n'+"\n".join(resources)+'\n\n[resource]\nanimations = ['+",\n".join(entries)+']\n',encoding="utf-8")
         (stage/"preview.tscn").write_text('[gd_scene load_steps=2 format=3]\n\n[ext_resource type="SpriteFrames" path="res://assets/generated/'+character+'/frames.tres" id="1"]\n\n[node name="Preview" type="Node2D"]\n\n[node name="Character" type="AnimatedSprite2D" parent="."]\ntexture_filter = 1\nposition = Vector2(640, 360)\nscale = Vector2(3, 3)\nsprite_frames = ExtResource("1")\nanimation = &"'+animations[0][0]+'"\nautoplay = "'+animations[0][0]+'"\n',encoding="utf-8")
-        stage.rename(target)
+        publish(stage, target)
     return target
 
 def main():

@@ -1,0 +1,38 @@
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Java / Maven
+target/
+**/target/
+*.class
+*.log
+
+# Godot generated files
+client/.godot/
+client/.import/
+client/export.cfg
+client/export_presets.cfg
+
+# Local secrets and config
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Asset extraction staging (do not check in proprietary assets)
+assets/raw/
+assets/extracted/
+assets/converted/
+tools/output/

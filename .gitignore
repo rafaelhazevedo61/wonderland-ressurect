@@ -36,3 +36,6 @@ assets/raw/
 assets/extracted/
 assets/converted/
 tools/output/
+
+# Local Godot asset exports
+client/assets/generated/

@@ -1,0 +1,3 @@
+# Character laboratory
+
+Open client/project.godot and press F5. The main scene discovers local assets/generated/*/frames.tres, prefers demo and idle_down when present, and lets you switch characters and animations. Without exports, the client starts with an explanatory message. Restart the scene after exporting new characters. Existing preview scenes remain usable with F6. Generated assets remain ignored by Git. The exporter stages outside the Godot project and retries transient permission failures six times; persistent locks still require closing the interfering process. No movement or network integration yet. Godot runtime validation pending.

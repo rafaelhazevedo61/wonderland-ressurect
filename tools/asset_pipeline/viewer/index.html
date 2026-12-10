@@ -4,7 +4,7 @@
 <style>
 body{font:15px system-ui;background:#141922;color:#eee;margin:24px}input,select,button{font:inherit;padding:8px;background:#252e3c;color:#eee;border:1px solid #526071;border-radius:5px}header{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin:20px 0}.tile{display:grid;gap:5px;text-align:left;overflow-wrap:anywhere}.tile img,dialog img{image-rendering:pixelated;background:repeating-conic-gradient(#777 0% 25%,#aaa 0% 50%) 0/16px 16px;object-fit:contain}.tile img{width:100%;height:110px}dialog{background:#202835;color:white;border:1px solid #68788c;max-width:90vw}dialog img{width: min(500px,75vw);height: min(400px,50vh)}pre{white-space:pre-wrap}button{cursor:pointer}
 </style>
-<h1>Wonderland Ressurect — Sprites</h1>
+<h1>Wonderland Ressurect — Sprites</h1><p><a href="/animation" style="color:#a9ceff">Abrir laboratório de animação</a></p>
 <header><select id="source"><option value="">Todos os arquivos</option></select><input id="package" type="number" min="0" placeholder="Pacote"><input id="name" placeholder="Nome original"><button id="search">Filtrar</button><button id="prev">Anterior</button><button id="next">Próxima</button><span id="status"></span><button id="export">Exportar seleção</button></header>
 <main id="grid"></main><dialog id="detail"><button id="close">Fechar</button><br><img id="preview"><pre id="meta"></pre><button id="hash">Calcular SHA-256</button><button id="select">Selecionar / remover</button></dialog>
 <script>

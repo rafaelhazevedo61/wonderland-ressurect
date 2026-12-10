@@ -42,7 +42,7 @@ def export(root, client, character, selections):
         if name in names:
             raise ValueError("Duplicate animation")
         names.add(name)
-        data = json.loads(selection.read_text(encoding="utf-8-sig"))
+        data = selection if isinstance(selection, dict) else json.loads(selection.read_text(encoding="utf-8-sig"))
         fps = float(data["fps"])
         if not math.isfinite(fps) or not 1 <= fps <= 30:
             raise ValueError("Invalid FPS")
@@ -103,9 +103,18 @@ def main():
     p.add_argument("root",type=Path)
     p.add_argument("client",type=Path)
     p.add_argument("character")
-    p.add_argument("--animation",nargs=2,action="append",required=True,metavar=("NAME","JSON"))
+    group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--animation",nargs=2,action="append",metavar=("NAME","JSON"))
+    group.add_argument("--profile",type=Path)
     a=p.parse_args()
-    print(export(a.root,a.client,a.character,[(n,Path(f)) for n,f in a.animation]))
+    if a.profile:
+        profile=json.loads(a.profile.read_text(encoding="utf-8-sig"))
+        if profile.get("version") != 1:
+            p.error("Unsupported profile version")
+        selections=list(profile["animations"].items())
+    else:
+        selections=[(n,Path(f)) for n,f in a.animation]
+    print(export(a.root,a.client,a.character,selections))
 
 if __name__=="__main__":
     main()

@@ -1,6 +1,10 @@
 extends Control
 
 const ASSET_ROOT := "res://assets/generated"
+@export var move_speed: float = 180.0
+var facing: String = "down"
+var was_moving := false
+@onready var movement: CheckButton = $HUD/Movement
 @onready var picker: OptionButton = $HUD/CharacterPicker
 @onready var animations: OptionButton = $HUD/AnimationPicker
 @onready var status: Label = $HUD/Status
@@ -9,7 +13,8 @@ const ASSET_ROOT := "res://assets/generated"
 func _ready() -> void:
     picker.item_selected.connect(_select_character)
     animations.item_selected.connect(_select_animation)
-    resized.connect(_center_character)
+    resized.connect(_clamp_character)
+    movement.toggled.connect(_movement_toggled)
     _center_character()
     var dir := DirAccess.open(ASSET_ROOT)
     if dir != null:
@@ -35,6 +40,9 @@ func _center_character() -> void:
     sprite.position = size / 2.0
 
 func _select_character(index: int) -> void:
+    _center_character()
+    facing = "down"
+    was_moving = false
     sprite.stop()
     sprite.sprite_frames = null
     animations.clear()
@@ -65,3 +73,62 @@ func _select_animation(index: int) -> void:
     sprite.stop()
     sprite.play(animation)
     status.text = picker.get_item_text(picker.selected) + " | " + animation
+    movement.set_pressed_no_signal(false)
+
+func _movement_toggled(enabled: bool) -> void:
+    if enabled:
+        picker.release_focus()
+        animations.release_focus()
+        movement.release_focus()
+        was_moving = false
+        _play_direction(false)
+
+func _physics_process(delta: float) -> void:
+    if not movement.button_pressed or sprite.sprite_frames == null:
+        return
+    if picker.get_popup().visible or animations.get_popup().visible:
+        return
+    var direction := Vector2.ZERO
+    if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+        direction.x -= 1
+    if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+        direction.x += 1
+    if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+        direction.y -= 1
+    if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+        direction.y += 1
+    var moving := direction != Vector2.ZERO
+    if moving:
+        if absf(direction.x) > absf(direction.y):
+            facing = "right" if direction.x > 0 else "left"
+        else:
+            facing = "down" if direction.y > 0 else "up"
+        sprite.position += direction.normalized() * move_speed * delta
+        _clamp_character()
+    _play_direction(moving)
+    was_moving = moving
+
+func _play_direction(moving: bool) -> void:
+    var frames := sprite.sprite_frames
+    if frames == null:
+        return
+    var action := "walk" if moving else "idle"
+    var candidates := [action + "_" + facing, action + "_down", action, "idle_" + facing, "idle_down", "idle"]
+    for candidate in candidates:
+        if frames.has_animation(candidate) and frames.get_frame_count(candidate) > 0:
+            if sprite.animation != candidate or not sprite.is_playing():
+                sprite.play(candidate)
+            status.text = picker.get_item_text(picker.selected) + " | " + candidate + " | " + facing
+            return
+    # Keep the selected preview animation if directional assets are missing.
+
+func _clamp_character() -> void:
+    var margin := Vector2(24, 24)
+    if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(sprite.animation):
+        var frames := sprite.sprite_frames
+        if frames.get_frame_count(sprite.animation) > 0:
+            var texture := frames.get_frame_texture(sprite.animation, 0)
+            if texture != null:
+                margin = texture.get_size() * sprite.scale.abs() / 2.0
+    margin = margin.min(size / 2.0)
+    sprite.position = sprite.position.clamp(margin, size - margin)

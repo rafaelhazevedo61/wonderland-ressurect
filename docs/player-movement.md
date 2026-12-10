@@ -1,0 +1,3 @@
+# Player movement prototype
+
+Run F5, choose a character, enable Modo movimento. WASD or arrows move at 180 pixels/sec, diagonals normalized. Directional names: idle_down/up/left/right and walk_down/up/left/right. Missing animations fall back to available idle or down animations; movement works with demo idle_down alone. Selecting an animation returns to preview mode. Diagonal facing prefers vertical. Screen bounds use first frame texture size; no map collision, physics body, server or camera yet. Test cardinal and diagonal movement, release keys, boundaries, resize, animation selection and missing assets. Runtime validation pending.

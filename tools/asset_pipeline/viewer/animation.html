@@ -3,6 +3,7 @@
 <a href="/">Voltar ao catálogo</a><h1>WR — Laboratório de animação</h1><p>Reprodução experimental por ordem de quadros JMA. FPS e intervalos manuais; semântica JXA ainda não confirmada.</p>
 <header><select id="source"></select><select id="package"></select><label>FPS <input id="fps" type="number" min="1" max="30" value="8"></label><label>Início <input id="start" type="number" min="0" value="0"></label><label>Fim <input id="end" type="number" min="0" value="0"></label><label><input id="loop" type="checkbox" checked> Loop</label><label><input id="offset" type="checkbox" checked> Usar offsets</label></header>
 <canvas id="canvas" width="640" height="400"></canvas><header><button id="play">Play</button><button id="pause">Pause</button><button id="reset">Reiniciar</button><button id="prev">Anterior</button><button id="next">Próximo</button><button id="export">Exportar sequência</button><span id="status"></span></header><pre id="meta"></pre><details><summary>Registro JXA candidato</summary><pre id="jxa"></pre></details>
+<section><h2>Character Animation Builder</h2><header><input id="character" value="hero" placeholder="Identificador"><select id="slot"></select><button id="pose">Salvar quadro atual (idle)</button><button id="saveRange">Salvar intervalo (walk)</button><button id="removeSlot">Remover slot</button><button id="saveProfile">Baixar perfil</button><label>Carregar perfil <input id="loadProfile" type="file" accept=".json"></label></header><p id="slots"></p><p id="builderStatus"></p></section>
 <script>
 const e=id=>document.getElementById(id),ctx=e('canvas').getContext('2d');
 let frames=[],pos=0,timer=null,record=null,version=0,drawVersion=0;
@@ -20,5 +21,34 @@ function fps(){return Math.max(1,Math.min(30,Number(e('fps').value)||8))}
 e('play').onclick=()=>{stop();if(!frames.length)return;const [a,b]=bounds();if(pos<a||pos>=b)pos=a;draw();timer=setInterval(()=>{const [a,b]=bounds();if(pos>=b){if(!e('loop').checked){stop();return}pos=a}else pos++;draw()},1000/fps())};
 e('fps').onchange=()=>{if(timer!==null)e('play').click()};
 e('export').onclick=()=>{if(!frames.length)return;const [a,b]=bounds();const data={experimental:true,source:e('source').value,package:Number(e('package').value),fps:fps(),loop:e('loop').checked,frames:frames.slice(a,b+1).map(({id,...f})=>f),jxa_candidate:record};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='animation-selection.json';link.click();URL.revokeObjectURL(url)};
+const slots=["idle_down","idle_up","idle_left","idle_right","walk_down","walk_up","walk_left","walk_right"];
+let profile={};
+options("slot",slots);
+function refreshSlots(){e("slots").textContent=slots.map(n=>n+": "+(profile[n]?profile[n].frames.length+" quadro(s)":"pendente")).join(" | ")}
+function saveSlot(pose){
+    const name=e("slot").value;
+    if(!frames.length || (pose?!name.startsWith("idle_"):!name.startsWith("walk_"))){e("builderStatus").textContent="Selecione quadros e um slot compatível.";return}
+    const [a,b]=bounds(), selected=pose?[frames[pos]]:frames.slice(a,b+1);
+    if(!selected.length || selected.some(f=>!f || !f.file)){e("builderStatus").textContent="Seleção contém quadro vazio.";return}
+    profile[name]={source:e("source").value,package:Number(e("package").value),fps:fps(),loop:!pose,frames:selected.map(({id,...f})=>f)};
+    refreshSlots();e("builderStatus").textContent="Salvo: "+name;
+}
+e("pose").onclick=()=>{stop();saveSlot(true)};
+e("saveRange").onclick=()=>saveSlot(false);
+e("removeSlot").onclick=()=>{delete profile[e("slot").value];refreshSlots()};
+e("saveProfile").onclick=()=>{
+    const character=e("character").value;
+    if(!/^[a-z][a-z0-9_]{0,63}$/.test(character)||!Object.keys(profile).length){e("builderStatus").textContent="Identificador inválido ou perfil vazio.";return}
+    const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,character,animations:profile},null,2)],{type:"application/json"}));
+    const link=document.createElement("a");link.href=url;link.download=character+"-profile.json";link.click();URL.revokeObjectURL(url);
+};
+e("loadProfile").onchange=async()=>{
+    try{
+        const data=JSON.parse(await e("loadProfile").files[0].text());
+        if(data.version!==1||!data.animations||!Object.entries(data.animations).every(([n,v])=>slots.includes(n)&&Array.isArray(v.frames)&&v.frames.length))throw Error("Perfil inválido");
+        profile=data.animations;e("character").value=data.character;refreshSlots();e("builderStatus").textContent="Perfil carregado";
+    }catch(err){e("builderStatus").textContent=err.message}
+};
+refreshSlots();
 (async()=>{try{options('source',await get('/sources'));await loadPackages()}catch(err){e('status').textContent='Erro: '+err.message}})();
 </script></html>

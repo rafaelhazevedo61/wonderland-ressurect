@@ -29,7 +29,7 @@ mvn test
 mvn spring-boot:run
 ```
 
-Check `http://localhost:8080/api/v1/health`, expecting `{"status":"UP","service":"wonderland-ressurect"}`.
+Check `http://localhost:8095/api/v1/health`, expecting `{"status":"UP","service":"wonderland-ressurect"}`.
 
 **Client:** open `client/project.godot` in Godot 4.3+ and run the main scene (F5). The initial scene is a placeholder, not a playable world.
 

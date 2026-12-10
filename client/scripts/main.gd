@@ -4,6 +4,7 @@ const ASSET_ROOT := "res://assets/generated"
 @export var move_speed: float = 180.0
 var facing: String = "down"
 var was_moving := false
+var active_walk := ""
 @onready var movement: CheckButton = $HUD/Movement
 @onready var picker: OptionButton = $HUD/CharacterPicker
 @onready var animations: OptionButton = $HUD/AnimationPicker
@@ -43,6 +44,7 @@ func _select_character(index: int) -> void:
     _center_character()
     facing = "down"
     was_moving = false
+    active_walk = ""
     sprite.stop()
     sprite.sprite_frames = null
     animations.clear()
@@ -74,6 +76,7 @@ func _select_animation(index: int) -> void:
     sprite.play(animation)
     status.text = picker.get_item_text(picker.selected) + " | " + animation
     movement.set_pressed_no_signal(false)
+    active_walk = ""
 
 func _movement_toggled(enabled: bool) -> void:
     if enabled:
@@ -81,12 +84,16 @@ func _movement_toggled(enabled: bool) -> void:
         animations.release_focus()
         movement.release_focus()
         was_moving = false
+        active_walk = ""
+        _play_direction(false)
+    else:
         _play_direction(false)
 
 func _physics_process(delta: float) -> void:
     if not movement.button_pressed or sprite.sprite_frames == null:
         return
-    if picker.get_popup().visible or animations.get_popup().visible:
+    if picker.get_popup().visible or animations.get_popup().visible or not get_window().has_focus():
+        _play_direction(false)
         return
     var direction := Vector2.ZERO
     if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
@@ -112,15 +119,24 @@ func _play_direction(moving: bool) -> void:
     var frames := sprite.sprite_frames
     if frames == null:
         return
-    var action := "walk" if moving else "idle"
-    var candidates := [action + "_" + facing, action + "_down", action, "idle_" + facing, "idle_down", "idle"]
+    var walk := "walk_" + facing
+    if moving and frames.has_animation(walk) and frames.get_frame_count(walk) > 0:
+        if active_walk != walk:
+            sprite.play(walk)
+            active_walk = walk
+        status.text = "WALK | " + facing + " | " + walk
+        return
+    active_walk = ""
+    # Never play a mixed or wrong-direction fallback as a walking animation.
+    var candidates := ["idle_" + facing, walk, String(sprite.animation), "idle_down"]
     for candidate in candidates:
         if frames.has_animation(candidate) and frames.get_frame_count(candidate) > 0:
-            if sprite.animation != candidate or not sprite.is_playing():
-                sprite.play(candidate)
-            status.text = picker.get_item_text(picker.selected) + " | " + candidate + " | " + facing
+            if sprite.animation != candidate or sprite.is_playing() or sprite.frame != 0:
+                sprite.stop()
+                sprite.animation = candidate
+                sprite.set_frame_and_progress(0, 0.0)
+            status.text = ("WALK (pose)" if moving else "IDLE") + " | " + facing + " | " + candidate
             return
-    # Keep the selected preview animation if directional assets are missing.
 
 func _clamp_character() -> void:
     var margin := Vector2(24, 24)

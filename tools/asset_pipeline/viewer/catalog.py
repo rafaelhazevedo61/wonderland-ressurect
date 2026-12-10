@@ -24,7 +24,7 @@ def build(root, db):
     db.execute("CREATE INDEX source_package ON sprites(source,package)")
     db.commit()
 
-def serve(root, database, port):
+def serve(root, database, port, jxa_root=None):
     class Handler(BaseHTTPRequestHandler):
         def reply(self, data, mime="application/json", status=200):
             self.send_response(status)
@@ -43,6 +43,29 @@ def serve(root, database, port):
                     db.row_factory = sqlite3.Row
                     if url.path == "/":
                         self.reply(Path(__file__).with_name("index.html").read_bytes(), "text/html; charset=utf-8")
+                    elif url.path == "/animation":
+                        self.reply(Path(__file__).with_name("animation.html").read_bytes(), "text/html; charset=utf-8")
+                    elif url.path == "/packages":
+                        self.json([r[0] for r in db.execute("SELECT DISTINCT package FROM sprites WHERE source=? ORDER BY package",(q["source"][0],))])
+                    elif url.path == "/frames":
+                        source, package = q["source"][0], int(q["package"][0])
+                        folder = (root / source).resolve()
+                        if not folder.is_relative_to(root):
+                            raise ValueError("Invalid source")
+                        rows = db.execute("SELECT id,frame FROM sprites WHERE source=? AND package=?",(source,package))
+                        ids = {r["frame"]:r["id"] for r in rows}
+                        manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+                        frames = [dict(m,id=ids.get(m["frame"])) for m in manifest if m["package"]==package]
+                        frames.sort(key=lambda m:m["frame"])
+                        record = None
+                        if jxa_root:
+                            stem = folder.name.removesuffix(".decoded").removesuffix(".jma").casefold()
+                            matches = [p for p in jxa_root.rglob("*.json") if p.name.casefold()==stem+".jxa.json"]
+                            if len(matches)==1:
+                                records=json.loads(matches[0].read_text(encoding="utf-8"))["records"]
+                                if 0<=package<len(records):
+                                    record=records[package]
+                        self.json({"frames":frames,"jxa_candidate":record})
                     elif url.path == "/sources":
                         self.json([r[0] for r in db.execute("SELECT DISTINCT source FROM sprites ORDER BY source")])
                     elif url.path == "/sprites":
@@ -80,6 +103,7 @@ def main():
     p.add_argument("root",type=Path)
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--rebuild",action="store_true")
+    p.add_argument("--jxa-root",type=Path)
     a = p.parse_args()
     root = a.root.resolve()
     if not root.is_dir():
@@ -94,7 +118,7 @@ def main():
         finally:
             db.close()
         temp.replace(database)
-    serve(root,database,a.port)
+    serve(root,database,a.port,a.jxa_root.resolve() if a.jxa_root else None)
 
 if __name__ == "__main__":
     main()

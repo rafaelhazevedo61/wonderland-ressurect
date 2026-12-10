@@ -3,7 +3,7 @@
 Prerequisites: JDK 21, Maven 3.9+, Godot 4.3+, Docker Compose (optional).
 
 ## Server
-Run `cd server && mvn test` then `mvn spring-boot:run`. Check `http://localhost:8080/api/v1/health`.
+Run `cd server && mvn test` then `mvn spring-boot:run`. Check `http://localhost:8095/api/v1/health`.
 
 ## Client
 Open `client/project.godot` in Godot and run the project with F5. The first scene shows placeholder text.

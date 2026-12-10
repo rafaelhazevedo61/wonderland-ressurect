@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: wonderland-ressurect
+server:
+  port: ${PORT:8080}

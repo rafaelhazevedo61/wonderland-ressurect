@@ -2,4 +2,4 @@ spring:
   application:
     name: wonderland-ressurect
 server:
-  port: ${PORT:8080}
+  port: ${PORT:8095}

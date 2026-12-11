@@ -217,6 +217,7 @@ func _setup_maps() -> void:
     add_child(overlay)
     move_child(overlay, sprite.get_index())
     overlay.hide()
+    _setup_objects(hud)
     _select_map(0)
 
 func _world_size() -> Vector2:
@@ -239,6 +240,7 @@ func _select_map(index: int) -> void:
         camera.limit_bottom = int(_world_size().y)
         camera.make_current()
     _load_terrain(index)
+    _load_objects(index)
     _center_character()
     if not collision.button_pressed:
         _clamp_character()
@@ -250,6 +252,8 @@ func _set_zoom(value: float) -> void:
     zoom_slider.release_focus()
 
 func _process(_delta: float) -> void:
+    if is_instance_valid(object_layer):
+        object_layer.update_depth(sprite.position.y + FOOT_OFFSET.y, occlusion.button_pressed, object_debug.button_pressed)
     if is_instance_valid(coordinates):
         coordinates.text = "X: %.0f | Y: %.0f | Zoom: %.2f" % [sprite.position.x, sprite.position.y, zoom_slider.value]
         if not terrain.cells.is_empty():
@@ -289,3 +293,32 @@ func _collision_changed(on: bool) -> void:
     collision.release_focus()
     if on:
         _ensure_spawn()
+
+const MapObjects = preload("res://scripts/map_objects.gd")
+var object_layer := MapObjects.new()
+var occlusion: CheckButton
+var object_debug: CheckButton
+
+func _setup_objects(hud: Node) -> void:
+    add_child(object_layer)
+    object_layer.z_index = 1
+    occlusion = CheckButton.new()
+    occlusion.text = "Oclusão experimental"
+    occlusion.toggled.connect(func(_on: bool): occlusion.release_focus())
+    hud.add_child(occlusion)
+    object_debug = CheckButton.new()
+    object_debug.text = "Mostrar profundidade"
+    object_debug.toggled.connect(func(_on: bool): object_debug.release_focus())
+    hud.add_child(object_debug)
+
+func _load_objects(index: int) -> void:
+    object_layer.clear_objects()
+    var count := 0
+    if index > 0 and map_sprite.texture != null:
+        count = object_layer.load_objects(MAP_ROOT.path_join(map_picker.get_item_text(index).get_basename() + ".objects"), _world_size())
+    occlusion.set_pressed_no_signal(false)
+    object_debug.set_pressed_no_signal(false)
+    occlusion.disabled = count == 0
+    object_debug.disabled = count == 0
+    occlusion.text = "Oclusão experimental (%d)" % count
+    object_layer.update_depth(0.0, false, false)

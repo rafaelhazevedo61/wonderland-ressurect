@@ -14,7 +14,9 @@ var active_walk := ""
 func _ready() -> void:
     picker.item_selected.connect(_select_character)
     animations.item_selected.connect(_select_animation)
-    resized.connect(_clamp_character)
+    resized.connect(func():
+        if not is_instance_valid(collision) or not collision.button_pressed:
+            _clamp_character())
     movement.toggled.connect(_movement_toggled)
     _setup_maps()
     _center_character()
@@ -40,6 +42,7 @@ func _ready() -> void:
 
 func _center_character() -> void:
     sprite.position = _world_size() / 2.0
+    _ensure_spawn()
 
 func _select_character(index: int) -> void:
     _center_character()
@@ -113,8 +116,14 @@ func _physics_process(delta: float) -> void:
             facing = "right" if direction.x > 0 else "left"
         else:
             facing = "down" if direction.y > 0 else "up"
-        sprite.position += direction.normalized() * move_speed * delta
-        _clamp_character()
+        var before := sprite.position
+        var displacement := direction.normalized() * move_speed * delta
+        if collision.button_pressed and not terrain.cells.is_empty():
+            sprite.position = terrain.move_feet(sprite.position + FOOT_OFFSET, displacement) - FOOT_OFFSET
+        else:
+            sprite.position += displacement
+            _clamp_character()
+        moving = not sprite.position.is_equal_approx(before)
     _play_direction(moving)
     was_moving = moving
 
@@ -193,6 +202,21 @@ func _setup_maps() -> void:
     zoom_slider.value_changed.connect(_set_zoom)
     coordinates = Label.new()
     hud.add_child(coordinates)
+    collision = CheckButton.new()
+    collision.text = "Colisões terrestres"
+    collision.toggled.connect(_collision_changed)
+    hud.add_child(collision)
+    debug_grid = CheckButton.new()
+    debug_grid.text = "Mostrar terreno"
+    debug_grid.toggled.connect(func(on: bool): overlay.visible = on and not terrain.cells.is_empty())
+    hud.add_child(debug_grid)
+    overlay = Sprite2D.new()
+    overlay.centered = false
+    overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    overlay.scale = Vector2(20, 20)
+    add_child(overlay)
+    move_child(overlay, sprite.get_index())
+    overlay.hide()
     _select_map(0)
 
 func _world_size() -> Vector2:
@@ -214,8 +238,10 @@ func _select_map(index: int) -> void:
         camera.limit_right = int(_world_size().x)
         camera.limit_bottom = int(_world_size().y)
         camera.make_current()
+    _load_terrain(index)
     _center_character()
-    _clamp_character()
+    if not collision.button_pressed:
+        _clamp_character()
     camera.reset_smoothing()
     map_picker.release_focus()
 
@@ -226,3 +252,40 @@ func _set_zoom(value: float) -> void:
 func _process(_delta: float) -> void:
     if is_instance_valid(coordinates):
         coordinates.text = "X: %.0f | Y: %.0f | Zoom: %.2f" % [sprite.position.x, sprite.position.y, zoom_slider.value]
+        if not terrain.cells.is_empty():
+            coordinates.text += " | Terreno: %d" % terrain.terrain(sprite.position + FOOT_OFFSET)
+
+const TerrainGrid = preload("res://scripts/terrain_grid.gd")
+const FOOT_OFFSET := Vector2(0, 36)
+var terrain := TerrainGrid.new()
+var collision: CheckButton
+var debug_grid: CheckButton
+var overlay: Sprite2D
+
+func _load_terrain(index: int) -> void:
+    terrain.cells.clear()
+    var available := false
+    if index > 0 and map_sprite.texture != null:
+        var path := MAP_ROOT.path_join(map_picker.get_item_text(index).get_basename() + ".terrain.json")
+        available = terrain.load_grid(path, _world_size())
+    collision.disabled = not available
+    collision.set_pressed_no_signal(available)
+    debug_grid.disabled = not available
+    overlay.texture = terrain.debug_texture() if available else null
+    overlay.visible = available and debug_grid.button_pressed
+
+func _ensure_spawn() -> void:
+    if not is_instance_valid(collision) or not collision.button_pressed:
+        return
+    var point := terrain.spawn_near(sprite.position + FOOT_OFFSET)
+    if point.x >= 0:
+        sprite.position = point - FOOT_OFFSET
+    else:
+        collision.set_pressed_no_signal(false)
+        collision.disabled = true
+        push_warning("No walkable spawn in terrain grid")
+
+func _collision_changed(on: bool) -> void:
+    collision.release_focus()
+    if on:
+        _ensure_spawn()

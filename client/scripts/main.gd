@@ -106,7 +106,9 @@ func _physics_process(delta: float) -> void:
         direction.y += 1
     var moving := direction != Vector2.ZERO
     if moving:
-        if absf(direction.x) > absf(direction.y):
+        if direction.x != 0 and direction.y != 0:
+            facing = ("down" if direction.y > 0 else "up") + "_" + ("right" if direction.x > 0 else "left")
+        elif direction.x != 0:
             facing = "right" if direction.x > 0 else "left"
         else:
             facing = "down" if direction.y > 0 else "up"

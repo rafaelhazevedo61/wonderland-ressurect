@@ -16,6 +16,7 @@ func _ready() -> void:
     animations.item_selected.connect(_select_animation)
     resized.connect(_clamp_character)
     movement.toggled.connect(_movement_toggled)
+    _setup_maps()
     _center_character()
     var dir := DirAccess.open(ASSET_ROOT)
     if dir != null:
@@ -38,7 +39,7 @@ func _ready() -> void:
     _select_character(index)
 
 func _center_character() -> void:
-    sprite.position = size / 2.0
+    sprite.position = _world_size() / 2.0
 
 func _select_character(index: int) -> void:
     _center_character()
@@ -92,7 +93,7 @@ func _movement_toggled(enabled: bool) -> void:
 func _physics_process(delta: float) -> void:
     if not movement.button_pressed or sprite.sprite_frames == null:
         return
-    if picker.get_popup().visible or animations.get_popup().visible or not get_window().has_focus():
+    if picker.get_popup().visible or animations.get_popup().visible or map_picker.get_popup().visible or not get_window().has_focus():
         _play_direction(false)
         return
     var direction := Vector2.ZERO
@@ -148,5 +149,80 @@ func _clamp_character() -> void:
             var texture := frames.get_frame_texture(sprite.animation, 0)
             if texture != null:
                 margin = texture.get_size() * sprite.scale.abs() / 2.0
-    margin = margin.min(size / 2.0)
-    sprite.position = sprite.position.clamp(margin, size - margin)
+    var bounds := _world_size()
+    margin = margin.min(bounds / 2.0)
+    sprite.position = sprite.position.clamp(margin, bounds - margin)
+
+const MAP_ROOT := "res://assets/generated/maps"
+var map_picker: OptionButton
+var map_sprite: Sprite2D
+var camera: Camera2D
+var coordinates: Label
+var zoom_slider: HSlider
+
+func _setup_maps() -> void:
+    map_sprite = Sprite2D.new()
+    map_sprite.centered = false
+    map_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    add_child(map_sprite)
+    move_child(map_sprite, sprite.get_index())
+    camera = Camera2D.new()
+    sprite.add_child(camera)
+    camera.enabled = false
+    var hud := $HUD
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    hud.reparent(layer, false)
+    map_picker = OptionButton.new()
+    hud.add_child(map_picker)
+    map_picker.add_item("Character Lab (sem mapa)")
+    var dir := DirAccess.open(MAP_ROOT)
+    if dir != null:
+        var names := dir.get_files()
+        names.sort()
+        for name in names:
+            if name.get_extension().to_lower() == "jpg" and ResourceLoader.exists(MAP_ROOT.path_join(name)):
+                map_picker.add_item(name)
+    map_picker.item_selected.connect(_select_map)
+    zoom_slider = HSlider.new()
+    zoom_slider.min_value = 0.25
+    zoom_slider.max_value = 2.0
+    zoom_slider.step = 0.25
+    zoom_slider.value = 1.0
+    hud.add_child(zoom_slider)
+    zoom_slider.value_changed.connect(_set_zoom)
+    coordinates = Label.new()
+    hud.add_child(coordinates)
+    _select_map(0)
+
+func _world_size() -> Vector2:
+    if is_instance_valid(map_sprite) and map_sprite.texture != null:
+        return map_sprite.texture.get_size()
+    return size
+
+func _select_map(index: int) -> void:
+    map_sprite.texture = null
+    if index > 0:
+        map_sprite.texture = ResourceLoader.load(MAP_ROOT.path_join(map_picker.get_item_text(index))) as Texture2D
+    var enabled := map_sprite.texture != null
+    sprite.scale = Vector2.ONE if enabled else Vector2(3, 3)
+    camera.enabled = enabled
+    zoom_slider.editable = enabled
+    if enabled:
+        camera.limit_left = 0
+        camera.limit_top = 0
+        camera.limit_right = int(_world_size().x)
+        camera.limit_bottom = int(_world_size().y)
+        camera.make_current()
+    _center_character()
+    _clamp_character()
+    camera.reset_smoothing()
+    map_picker.release_focus()
+
+func _set_zoom(value: float) -> void:
+    camera.zoom = Vector2(value, value)
+    zoom_slider.release_focus()
+
+func _process(_delta: float) -> void:
+    if is_instance_valid(coordinates):
+        coordinates.text = "X: %.0f | Y: %.0f | Zoom: %.2f" % [sprite.position.x, sprite.position.y, zoom_slider.value]

@@ -3,6 +3,7 @@ extends Node2D
 var objects: Array[Sprite2D] = []
 var depths: Array[float] = []
 var debug_enabled := false
+var names: Array[String] = []
 
 func clear_objects() -> void:
     for item in objects:
@@ -10,6 +11,7 @@ func clear_objects() -> void:
         item.queue_free()
     objects.clear()
     depths.clear()
+    names.clear()
     queue_redraw()
 
 var diagnostic := ""
@@ -75,6 +77,7 @@ func load_objects(folder: String, bounds: Vector2) -> int:
         add_child(item)
         objects.append(item)
         depths.append(float(row["depth_y"]))
+        names.append(String(row.get("name", filename)))
     diagnostic = "Objetos: %d/%d carregados" % [objects.size(), expected_count]
     print("[MapObjects] ", diagnostic)
     if objects.is_empty():
@@ -85,7 +88,7 @@ func load_objects(folder: String, bounds: Vector2) -> int:
 func update_depth(feet_y: float, enabled: bool, debug: bool) -> void:
     for i in range(objects.size()):
         objects[i].visible = enabled and feet_y < depths[i]
-    if debug_enabled != debug:
+    if debug_enabled != debug or debug:
         debug_enabled = debug
         queue_redraw()
 
@@ -97,3 +100,5 @@ func _draw() -> void:
         var bounds := Rect2(item.position, item.texture.get_size())
         draw_rect(bounds, Color(1, 0.7, 0, 0.8), false, 2.0)
         draw_line(Vector2(bounds.position.x, depths[i]), Vector2(bounds.end.x, depths[i]), Color.RED, 3.0)
+        var label := "%s Y:%d %s" % [names[i], int(depths[i]), "ON" if item.visible else "OFF"]
+        draw_string(ThemeDB.fallback_font, bounds.position + Vector2(2, 14), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)

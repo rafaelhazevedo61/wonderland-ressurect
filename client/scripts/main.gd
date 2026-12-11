@@ -298,6 +298,7 @@ const MapObjects = preload("res://scripts/map_objects.gd")
 var object_layer := MapObjects.new()
 var occlusion: CheckButton
 var object_debug: CheckButton
+var object_status: Label
 
 func _setup_objects(hud: Node) -> void:
     add_child(object_layer)
@@ -310,6 +311,8 @@ func _setup_objects(hud: Node) -> void:
     object_debug.text = "Mostrar profundidade"
     object_debug.toggled.connect(func(_on: bool): object_debug.release_focus())
     hud.add_child(object_debug)
+    object_status = Label.new()
+    hud.add_child(object_status)
 
 func _load_objects(index: int) -> void:
     object_layer.clear_objects()
@@ -321,4 +324,7 @@ func _load_objects(index: int) -> void:
     occlusion.disabled = count == 0
     object_debug.disabled = count == 0
     occlusion.text = "Oclusão experimental (%d)" % count
+    object_status.text = object_layer.diagnostic if index > 0 and map_sprite.texture != null else "Sem mapa"
+    occlusion.tooltip_text = object_status.text
+    object_debug.tooltip_text = object_status.text
     object_layer.update_depth(0.0, false, false)

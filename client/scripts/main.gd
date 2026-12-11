@@ -311,6 +311,13 @@ func _setup_objects(hud: Node) -> void:
     object_debug.text = "Mostrar profundidade"
     object_debug.toggled.connect(func(_on: bool): object_debug.release_focus())
     hud.add_child(object_debug)
+    var depth_picker := OptionButton.new()
+    for label in ["Profundidade: original", "Profundidade: 75%", "Profundidade: 50%", "Cobertura: sempre visível"]:
+        depth_picker.add_item(label)
+    depth_picker.item_selected.connect(func(index: int):
+        object_layer.depth_mode = index
+        depth_picker.release_focus())
+    hud.add_child(depth_picker)
     object_status = Label.new()
     hud.add_child(object_status)
 

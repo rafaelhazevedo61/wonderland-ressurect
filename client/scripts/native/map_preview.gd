@@ -4,7 +4,17 @@ const Archive = preload("res://scripts/native/mmg_archive.gd")
 const Pictures = preload("res://scripts/native/picture_catalog.gd")
 var map: Dictionary
 var cells: PackedByteArray
-var actor := Node2D.new()
+var actor: Node2D
+var world_layer: Node2D
+var archive := Archive.new()
+var wem := Archive.new()
+var pics := Pictures.new()
+var ids: Array[int] = []
+var picker: OptionButton
+var search: LineEdit
+var info: Label
+var current_id := -1
+var camera: Camera2D
 var animated: Array = []
 var elapsed := 0.0
 var ready_map := false
@@ -15,12 +25,102 @@ func _ready() -> void:
 		printerr("Usage: -- legacy-client-root [map-id]")
 		return
 	var root: String = args[0]
-	var id := int(args[1]) if args.size() > 1 else 10003
-	map = Reader.new().load_map(root.path_join("data/Ground.MMG"), id)
-	var wem := Archive.new()
-	var pics := Pictures.new()
-	if map.has("error") or wem.load_archive(root.path_join("data/Wem.MMG")) != OK or pics.load_folder(root.path_join("pic")) != OK:
-		printerr("Native resource load failed: ", map.get("error", root))
+	if archive.load_archive(root.path_join("data/Ground.MMG")) != OK or wem.load_archive(root.path_join("data/Wem.MMG")) != OK or pics.load_folder(root.path_join("pic")) != OK:
+		printerr("Native resource load failed: ", root)
+		return
+	for key in archive.entries:
+		var name := String(key)
+		if name.ends_with(".map") and name.get_basename().is_valid_int():
+			ids.append(int(name.get_basename()))
+	ids.sort()
+	build_hud()
+	if ids.is_empty():
+		info.text = "Nenhum mapa encontrado"
+		return
+	var id := int(args[1]) if args.size() > 1 else ids[0]
+	if not ids.has(id):
+		id = ids[0]
+	load_map(id)
+
+func build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(12, 12)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	search = LineEdit.new()
+	search.placeholder_text = "Buscar ID"
+	search.custom_minimum_size.x = 120
+	row.add_child(search)
+	picker = OptionButton.new()
+	picker.custom_minimum_size.x = 160
+	row.add_child(picker)
+	for offset in [-1, 1]:
+		var button := Button.new()
+		button.text = "Anterior" if offset < 0 else "Próximo"
+		row.add_child(button)
+		button.pressed.connect(step_map.bind(offset))
+	var zoom := HSlider.new()
+	zoom.min_value = 0.15
+	zoom.max_value = 2.0
+	zoom.step = 0.05
+	zoom.value = 1.0
+	box.add_child(zoom)
+	zoom.value_changed.connect(func(value: float):
+		if is_instance_valid(camera):
+			camera.zoom = Vector2.ONE * value
+		zoom.release_focus())
+	info = Label.new()
+	box.add_child(info)
+	search.text_changed.connect(refresh_picker)
+	search.text_submitted.connect(func(value: String):
+		if value.is_valid_int() and ids.has(int(value)):
+			load_map(int(value))
+			search.release_focus())
+	picker.item_selected.connect(func(index: int):
+		load_map(picker.get_item_id(index))
+		picker.release_focus())
+	refresh_picker("")
+
+func refresh_picker(filter: String) -> void:
+	picker.clear()
+	for id in ids:
+		if filter.is_empty() or str(id).contains(filter):
+			picker.add_item(str(id), id)
+	picker.select(-1)
+	for i in range(picker.item_count):
+		if picker.get_item_id(i) == current_id:
+			picker.select(i)
+			break
+
+func step_map(offset: int) -> void:
+	if ids.is_empty():
+		return
+	var index := clampi(ids.find(current_id) + offset, 0, ids.size() - 1)
+	load_map(ids[index])
+	get_viewport().gui_release_focus()
+
+func load_map(id: int) -> void:
+	ready_map = false
+	current_id = id
+	animated.clear()
+	elapsed = 0.0
+	if is_instance_valid(world_layer):
+		remove_child(world_layer)
+		world_layer.queue_free()
+	pics.textures.clear()
+	world_layer = Node2D.new()
+	add_child(world_layer)
+	actor = Node2D.new()
+	map = Reader.new().decode(archive.read_entry("%d.map" % id))
+	refresh_picker(search.text)
+	if map.has("error"):
+		actor.free()
+		info.text = "Mapa %d: %s" % [id, map.error]
 		return
 	cells = String(map.cells).hex_decode()
 	var floor_layer := Node2D.new()
@@ -28,7 +128,7 @@ func _ready() -> void:
 	var depth := Node2D.new()
 	var above := Node2D.new()
 	for layer in [floor_layer, ground, depth, above]:
-		add_child(layer)
+		world_layer.add_child(layer)
 	depth.y_sort_enabled = true
 	var missing: Array = []
 	var backgrounds := 0
@@ -85,6 +185,7 @@ func _ready() -> void:
 			character.play("idle_down")
 			marker.hide()
 	var cam := Camera2D.new()
+	camera = cam
 	actor.add_child(cam)
 	cam.make_current()
 	cam.limit_left = 0
@@ -100,6 +201,7 @@ func _ready() -> void:
 				best = p.distance_squared_to(center)
 				actor.position = p
 	ready_map = best < INF and backgrounds > 0
+	info.text = "Mapa %d | %d x %d | Objetos %d/%d | Fundos %d/%d | Total mapas %d" % [id, map.width, map.height, count, map.objects.size(), backgrounds, map.backgrounds.size(), ids.size()]
 	print("Native map ", id, ": backgrounds ", backgrounds, "/", map.backgrounds.size(), ", objects ", count, "/", map.objects.size(), ", missing ", missing.size())
 	for item in missing:
 		print("Missing: ", item)
@@ -123,6 +225,8 @@ func walkable(p: Vector2) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if not ready_map:
+		return
+	if search.has_focus() or picker.get_popup().visible:
 		return
 	var d := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	var step := d.normalized() * 180.0 * delta

@@ -28,6 +28,10 @@ var elapsed := 0.0
 var ready_map := false
 const Eve = preload("res://scripts/native/eve_reader.gd")
 var eve := Eve.new()
+const NpcCatalog = preload("res://scripts/native/npc_catalog.gd")
+var npc_catalog := NpcCatalog.new()
+var npc_art_cache := {}
+var dialogue: AcceptDialog
 var portals: Array = []
 var portal_armed := false
 var npc_nodes: Array = []
@@ -50,6 +54,7 @@ func _ready() -> void:
 			ids.append(int(name.get_basename()))
 	ids.sort()
 	character_catalog.index_folder(root.path_join("jma"))
+	npc_catalog.load_table(root.path_join("data/Npc.dat"))
 	if not eve.open(root.path_join("data/Eve.emg")):
 		push_warning("Eve.emg unavailable")
 	build_hud()
@@ -112,6 +117,8 @@ func build_hud() -> void:
 	event_debug.toggled.connect(func(on: bool):
 		if is_instance_valid(portal_layer):
 			portal_layer.visible = on)
+	dialogue = AcceptDialog.new()
+	add_child(dialogue)
 	event_status = Label.new()
 	box.add_child(event_status)
 
@@ -409,12 +416,28 @@ func load_events(depth: Node2D) -> void:
 		marker.polygon = PackedVector2Array([Vector2(-10,0),Vector2(-10,-32),Vector2(10,-32),Vector2(10,0)])
 		marker.color = Color.GOLD
 		node.add_child(marker)
+		var record: Dictionary = npc_catalog.entries.get(int(npc.id),{})
+		var model := int(record.get("image",0))
+		if model > 0 and not npc_art_cache.has(model):
+			npc_art_cache[model] = character_catalog.build_npc(model)
+		var sprite: AnimatedSprite2D = null
+		if npc_art_cache.get(model) != null:
+			sprite = AnimatedSprite2D.new()
+			sprite.sprite_frames = npc_art_cache[model]
+			sprite.position.y = -36
+			node.add_child(sprite)
+			var pose: String = "idle_"+String(Characters.DIRS[posmod(int(npc.facing),8)])
+			if sprite.sprite_frames.has_animation(pose):
+				sprite.play(pose)
+				marker.hide()
 		var label := Label.new()
-		label.text = npc.name if not String(npc.name).is_empty() else "NPC %d" % npc.id
+		label.text = String(record.get("name",npc.name))
+		if label.text.is_empty():
+			label.text = "NPC %d" % npc.id
 		label.position = Vector2(-40,-58)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		node.add_child(label)
-		npc_nodes.append({"node":node,"data":npc,"step":0,"wait":0.0})
+		npc_nodes.append({"node":node,"data":npc,"step":0,"wait":0.0,"sprite":sprite,"label":label.text})
 	event_status.text = "NPCs %d | Portais %d %s" % [npc_nodes.size(),portals.size(),content.error]
 	print("EVE map ",current_id,": ",event_status.text)
 
@@ -425,9 +448,21 @@ func update_npcs(delta: float) -> void:
 			continue
 		if entry.wait > 0:
 			entry.wait -= delta
+			var sprite: AnimatedSprite2D = entry.sprite
+			if is_instance_valid(sprite):
+				var pose := String(sprite.animation).replace("walk_","idle_")
+				if sprite.sprite_frames.has_animation(pose) and sprite.animation != pose:
+					sprite.play(pose)
 			continue
 		var node: Node2D = entry.node
 		var target: Vector2 = route[entry.step].pos
+		var movement := target-node.position
+		var sprite: AnimatedSprite2D = entry.sprite
+		if is_instance_valid(sprite) and movement.length() > 0.1:
+			var direction := posmod(roundi(atan2(-movement.x,-movement.y)/(PI/4.0)),8)
+			var anim: String = "walk_"+String(Characters.DIRS[direction])
+			if sprite.sprite_frames.has_animation(anim) and sprite.animation != anim:
+				sprite.play(anim)
 		node.position = node.position.move_toward(target,60.0*delta)
 		if node.position.distance_to(target) < 0.1:
 			entry.wait = maxf(0.0,float(route[entry.step].delay)/1000.0)
@@ -454,5 +489,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var node: Node2D = entry.node
 		if Rect2(node.position-Vector2(16,40),Vector2(32,44)).has_point(point):
 			event_status.text = "NPC: %s | ID %d | clique %d" % [entry.data.name,entry.data.id,entry.data.click]
+			if actor.position.distance_to(node.position) <= 100.0:
+				dialogue.title = entry.label
+				dialogue.dialog_text = "Diálogo original ainda não resolvido."
+				dialogue.popup_centered(Vector2i(360,140))
+			else:
+				event_status.text += " | Aproxime-se"
 			get_viewport().set_input_as_handled()
 			return

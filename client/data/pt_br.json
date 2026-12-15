@@ -1,0 +1,11 @@
+{
+  "npc_names": {
+    "12032": "Robinson",
+    "17162": "Macaquinho"
+  },
+  "talk_ids": {},
+  "source_text": {
+    "糟糕，我的隊伍人數已滿..": "Droga, minha equipe já está cheia...",
+    "吱吱～～吱吱吱～吱！！": "Uh, uh! Uh, uh, uh!"
+  }
+}

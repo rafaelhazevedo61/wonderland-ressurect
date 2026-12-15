@@ -26,6 +26,14 @@ var camera: Camera2D
 var animated: Array = []
 var elapsed := 0.0
 var ready_map := false
+const Eve = preload("res://scripts/native/eve_reader.gd")
+var eve := Eve.new()
+var portals: Array = []
+var portal_armed := false
+var npc_nodes: Array = []
+var event_status: Label
+var event_debug: CheckButton
+var portal_layer: Node2D
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -42,6 +50,8 @@ func _ready() -> void:
 			ids.append(int(name.get_basename()))
 	ids.sort()
 	character_catalog.index_folder(root.path_join("jma"))
+	if not eve.open(root.path_join("data/Eve.emg")):
+		push_warning("Eve.emg unavailable")
 	build_hud()
 	apply_look()
 	if ids.is_empty():
@@ -96,6 +106,14 @@ func build_hud() -> void:
 		picker.release_focus())
 	refresh_picker("")
 	build_look_panel(box)
+	event_debug = CheckButton.new()
+	event_debug.text = "Mostrar portais"
+	box.add_child(event_debug)
+	event_debug.toggled.connect(func(on: bool):
+		if is_instance_valid(portal_layer):
+			portal_layer.visible = on)
+	event_status = Label.new()
+	box.add_child(event_status)
 
 func refresh_picker(filter: String) -> void:
 	picker.clear()
@@ -115,8 +133,11 @@ func step_map(offset: int) -> void:
 	load_map(ids[index])
 	get_viewport().gui_release_focus()
 
-func load_map(id: int) -> void:
+func load_map(id: int, destination: Vector2 = Vector2(-1,-1)) -> void:
 	ready_map = false
+	portals.clear()
+	npc_nodes.clear()
+	portal_armed = false
 	character = null
 	facing = "down"
 	current_id = id
@@ -206,7 +227,7 @@ func load_map(id: int) -> void:
 	cam.limit_top = 0
 	cam.limit_right = int(map.width)
 	cam.limit_bottom = int(map.height)
-	var center := Vector2(map.width, map.height) / 2
+	var center := destination if destination.x >= 0 else Vector2(map.width, map.height) / 2
 	var best := INF
 	for x in range(int(map.cols)):
 		for y in range(int(map.rows)):
@@ -214,7 +235,10 @@ func load_map(id: int) -> void:
 			if walkable(p) and p.distance_squared_to(center) < best:
 				best = p.distance_squared_to(center)
 				actor.position = p
+	if destination.x >= 0 and walkable(destination):
+		actor.position = destination
 	ready_map = best < INF and backgrounds > 0
+	load_events(depth)
 	info.text = "Mapa %d | %d x %d | Objetos %d/%d | Fundos %d/%d | Total mapas %d" % [id, map.width, map.height, count, map.objects.size(), backgrounds, map.backgrounds.size(), ids.size()]
 	print("Native map ", id, ": backgrounds ", backgrounds, "/", map.backgrounds.size(), ", objects ", count, "/", map.objects.size(), ", missing ", missing.size())
 	for item in missing:
@@ -260,6 +284,9 @@ func _physics_process(delta: float) -> void:
 	if walkable(py):
 		actor.position = py
 	update_character_animation(not actor.position.is_equal_approx(before))
+	if check_portals():
+		return
+	update_npcs(delta)
 	elapsed += delta * 1000.0
 	for a in animated:
 		a[0].frame = int(elapsed / float(a[2])) % int(a[1])
@@ -360,3 +387,72 @@ func refresh_look_options() -> void:
 		field.select(0)
 		if i == 1 and field.item_count > 1:
 			field.select(1)
+
+func load_events(depth: Node2D) -> void:
+	var content := eve.content(current_id)
+	portals = content.portals
+	portal_layer = Node2D.new()
+	world_layer.add_child(portal_layer)
+	portal_layer.visible = event_debug.button_pressed
+	for portal in portals:
+		var rect: Rect2 = portal.rect
+		var marker := Polygon2D.new()
+		marker.position = rect.position
+		marker.polygon = PackedVector2Array([Vector2.ZERO,Vector2(rect.size.x,0),rect.size,Vector2(0,rect.size.y)])
+		marker.color = Color(0.1,0.8,1.0,0.35)
+		portal_layer.add_child(marker)
+	for npc in content.npcs:
+		var node := Node2D.new()
+		node.position = npc.pos
+		depth.add_child(node)
+		var marker := Polygon2D.new()
+		marker.polygon = PackedVector2Array([Vector2(-10,0),Vector2(-10,-32),Vector2(10,-32),Vector2(10,0)])
+		marker.color = Color.GOLD
+		node.add_child(marker)
+		var label := Label.new()
+		label.text = npc.name if not String(npc.name).is_empty() else "NPC %d" % npc.id
+		label.position = Vector2(-40,-58)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.add_child(label)
+		npc_nodes.append({"node":node,"data":npc,"step":0,"wait":0.0})
+	event_status.text = "NPCs %d | Portais %d %s" % [npc_nodes.size(),portals.size(),content.error]
+	print("EVE map ",current_id,": ",event_status.text)
+
+func update_npcs(delta: float) -> void:
+	for entry in npc_nodes:
+		var route: Array = entry.data.route
+		if route.is_empty() or entry.data.mode == 0:
+			continue
+		if entry.wait > 0:
+			entry.wait -= delta
+			continue
+		var node: Node2D = entry.node
+		var target: Vector2 = route[entry.step].pos
+		node.position = node.position.move_toward(target,60.0*delta)
+		if node.position.distance_to(target) < 0.1:
+			entry.wait = maxf(0.0,float(route[entry.step].delay)/1000.0)
+			entry.step = (entry.step+1)%route.size()
+
+func check_portals() -> bool:
+	for portal in portals:
+		var rect: Rect2 = portal.rect
+		if rect.has_point(actor.position):
+			if portal_armed and ids.has(int(portal.dest.id)):
+				load_map(int(portal.dest.id),portal.dest.pos)
+				return true
+			return false
+	portal_armed = true
+	return false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not ready_map or not event is InputEventMouseButton:
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+		return
+	var point := get_global_mouse_position()
+	for entry in npc_nodes:
+		var node: Node2D = entry.node
+		if Rect2(node.position-Vector2(16,40),Vector2(32,44)).has_point(point):
+			event_status.text = "NPC: %s | ID %d | clique %d" % [entry.data.name,entry.data.id,entry.data.click]
+			get_viewport().set_input_as_handled()
+			return

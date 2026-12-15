@@ -5,6 +5,8 @@ const Pictures = preload("res://scripts/native/picture_catalog.gd")
 var map: Dictionary
 var cells: PackedByteArray
 var actor: Node2D
+var character: AnimatedSprite2D
+var facing := "down"
 var world_layer: Node2D
 var archive := Archive.new()
 var wem := Archive.new()
@@ -37,7 +39,7 @@ func _ready() -> void:
 	if ids.is_empty():
 		info.text = "Nenhum mapa encontrado"
 		return
-	var id := int(args[1]) if args.size() > 1 else ids[0]
+	var id := int(args[1]) if args.size() > 1 else 11016
 	if not ids.has(id):
 		id = ids[0]
 	load_map(id)
@@ -106,6 +108,8 @@ func step_map(offset: int) -> void:
 
 func load_map(id: int) -> void:
 	ready_map = false
+	character = null
+	facing = "down"
 	current_id = id
 	animated.clear()
 	elapsed = 0.0
@@ -177,12 +181,12 @@ func load_map(id: int) -> void:
 	actor.add_child(marker)
 	var frames_path := "res://assets/generated/hero002_directional/frames.tres"
 	if ResourceLoader.exists(frames_path):
-		var character := AnimatedSprite2D.new()
+		character = AnimatedSprite2D.new()
 		character.sprite_frames = load(frames_path)
 		character.position.y = -36
 		actor.add_child(character)
 		if character.sprite_frames.has_animation("idle_down"):
-			character.play("idle_down")
+			update_character_animation(false)
 			marker.hide()
 	var cam := Camera2D.new()
 	camera = cam
@@ -226,9 +230,18 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if search.has_focus() or picker.get_popup().visible:
+	if search.has_focus() or picker.get_popup().visible or not get_window().has_focus():
+		update_character_animation(false)
 		return
 	var d := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	if d != Vector2.ZERO:
+		if d.x != 0 and d.y != 0:
+			facing = ("down" if d.y > 0 else "up") + "_" + ("right" if d.x > 0 else "left")
+		elif d.x != 0:
+			facing = "right" if d.x > 0 else "left"
+		else:
+			facing = "down" if d.y > 0 else "up"
+	var before := actor.position
 	var step := d.normalized() * 180.0 * delta
 	var px := actor.position + Vector2(step.x, 0)
 	if walkable(px):
@@ -236,6 +249,24 @@ func _physics_process(delta: float) -> void:
 	var py := actor.position + Vector2(0, step.y)
 	if walkable(py):
 		actor.position = py
+	update_character_animation(not actor.position.is_equal_approx(before))
 	elapsed += delta * 1000.0
 	for a in animated:
 		a[0].frame = int(elapsed / float(a[2])) % int(a[1])
+
+func update_character_animation(moving: bool) -> void:
+	if not is_instance_valid(character) or character.sprite_frames == null:
+		return
+	var frames := character.sprite_frames
+	var walk := "walk_" + facing
+	if moving and frames.has_animation(walk) and frames.get_frame_count(walk) > 0:
+		if character.animation != walk or not character.is_playing():
+			character.play(walk)
+		return
+	for pose in ["idle_" + facing, walk, String(character.animation), "idle_down"]:
+		if frames.has_animation(pose) and frames.get_frame_count(pose) > 0:
+			if character.animation != pose or character.is_playing() or character.frame != 0:
+				character.stop()
+				character.animation = pose
+				character.set_frame_and_progress(0, 0.0)
+			return

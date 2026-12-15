@@ -73,8 +73,9 @@ func content(id: int) -> Dictionary:
 		p += 1+int(d[p])*92
 		if p+8 > end:
 			break
+		var depth_offset := d.decode_s32(p+4)
 		p += 8
-		out.npcs.append({"id":npc,"click":click,"name":name,"pos":pos,"facing":facing,"route":route,"speed":speed,"mode":mode})
+		out.npcs.append({"id":npc,"click":click,"name":name,"pos":pos,"facing":facing,"route":route,"speed":speed,"mode":mode,"depth_offset":depth_offset})
 	var warps := {}
 	p = offsets[6]
 	if p+2 > end:

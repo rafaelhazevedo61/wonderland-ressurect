@@ -109,7 +109,7 @@ func read_model(id: int, prefix: String, families: Array) -> Dictionary:
 					rgba[dest+3] = 0
 		var image := Image.create_from_data(w,h,false,Image.FORMAT_RGBA8,rgba)
 		var origin := Vector2i(int(d.decode_u16(p+16))-int(d.decode_u16(p+12)/2.0),int(d.decode_u16(p+18))-int(d.decode_u16(p+14))+32+(68 if d.decode_u16(p+14) == 256 else 0)+36)
-		result[Vector2i(group,int(parts[1]))] = [image,origin]
+		result[Vector2i(group,int(parts[1]))] = [image,origin,int(d.decode_u16(p+14))]
 	if cache.size() >= 24:
 		cache.clear()
 	cache[cache_key] = result
@@ -175,7 +175,7 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 	return frames
 
 # NPCs use archive prefix 001, independently of player body families.
-func build_npc(id: int) -> SpriteFrames:
+func build_npc(id: int, big: bool = false, enlarge: bool = false) -> SpriteFrames:
 	var base := read_model(id,"001",[""])
 	if base.is_empty():
 		return null
@@ -208,6 +208,15 @@ func build_npc(id: int) -> SpriteFrames:
 			atlas.atlas = ImageTexture.create_from_image(img)
 			atlas.region = Rect2(Vector2.ZERO,Vector2(img.get_size()))
 			var origin: Vector2 = entry[1]
-			atlas.margin = Rect2(origin+Vector2(256,256),Vector2(512,512)-Vector2(img.get_size()))
+			origin.y -= 36 + (68 if int(entry[2]) == 256 else 0)
+			var factor := 2 if enlarge else 1
+			origin *= factor
+			origin.y += (68 + (32 if enlarge else 0)) if big else 0
+			if enlarge:
+				img = img.duplicate()
+				img.resize(img.get_width()*2,img.get_height()*2,Image.INTERPOLATE_NEAREST)
+				atlas.atlas = ImageTexture.create_from_image(img)
+				atlas.region = Rect2(Vector2.ZERO,Vector2(img.get_size()))
+			atlas.margin = Rect2(origin+Vector2(512,512),Vector2(1024,1024)-Vector2(img.get_size()))
 			frames.add_frame(name,atlas)
 	return frames

@@ -38,6 +38,7 @@ var npc_nodes: Array = []
 var event_status: Label
 var event_debug: CheckButton
 var portal_layer: Node2D
+var npc_names: CheckButton
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -117,6 +118,13 @@ func build_hud() -> void:
 	event_debug.toggled.connect(func(on: bool):
 		if is_instance_valid(portal_layer):
 			portal_layer.visible = on)
+	npc_names = CheckButton.new()
+	npc_names.text = "Mostrar nomes dos NPCs"
+	npc_names.button_pressed = true
+	box.add_child(npc_names)
+	npc_names.toggled.connect(func(on: bool):
+		for entry in npc_nodes:
+			entry.name_label.visible = on)
 	dialogue = AcceptDialog.new()
 	add_child(dialogue)
 	event_status = Label.new()
@@ -410,21 +418,28 @@ func load_events(depth: Node2D) -> void:
 		portal_layer.add_child(marker)
 	for npc in content.npcs:
 		var node := Node2D.new()
-		node.position = npc.pos
-		depth.add_child(node)
+		var sort_offset := Vector2(0,float(npc.get("depth_offset",0)))
+		var holder := Node2D.new()
+		holder.position = npc.pos + sort_offset
+		depth.add_child(holder)
+		holder.add_child(node)
+		node.position = -sort_offset
 		var marker := Polygon2D.new()
 		marker.polygon = PackedVector2Array([Vector2(-10,0),Vector2(-10,-32),Vector2(10,-32),Vector2(10,0)])
 		marker.color = Color.GOLD
 		node.add_child(marker)
 		var record: Dictionary = npc_catalog.entries.get(int(npc.id),{})
 		var model := int(record.get("image",0))
-		if model > 0 and not npc_art_cache.has(model):
-			npc_art_cache[model] = character_catalog.build_npc(model)
+		var big := int(record.get("unknown_byte8",0)) == 1
+		var enlarge := int(record.get("image_enlarge",0)) == 1
+		var art_key := "%d:%d:%d" % [model,int(big),int(enlarge)]
+		if model > 0 and not npc_art_cache.has(art_key):
+			npc_art_cache[art_key] = character_catalog.build_npc(model,big,enlarge)
 		var sprite: AnimatedSprite2D = null
-		if npc_art_cache.get(model) != null:
+		if npc_art_cache.get(art_key) != null:
 			sprite = AnimatedSprite2D.new()
-			sprite.sprite_frames = npc_art_cache[model]
-			sprite.position.y = -36
+			sprite.sprite_frames = npc_art_cache[art_key]
+			sprite.position.y = 0
 			node.add_child(sprite)
 			var pose: String = "idle_"+String(Characters.DIRS[posmod(int(npc.facing),8)])
 			if sprite.sprite_frames.has_animation(pose):
@@ -432,12 +447,19 @@ func load_events(depth: Node2D) -> void:
 				marker.hide()
 		var label := Label.new()
 		label.text = String(record.get("name",npc.name))
-		if label.text.is_empty():
+		if label.text.is_empty() or not label.text.is_valid_ascii_identifier() and not readable_npc_name(label.text):
 			label.text = "NPC %d" % npc.id
-		label.position = Vector2(-40,-58)
+		label.visible = npc_names.button_pressed
+		label.add_theme_constant_override("outline_size",4)
+		label.z_index = 1
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		node.add_child(label)
-		npc_nodes.append({"node":node,"data":npc,"step":0,"wait":0.0,"sprite":sprite,"label":label.text})
+		var entry := {"holder":holder,"sort_offset":sort_offset,"name_label":label,"node":node,"data":npc,"step":0,"wait":0.0,"sprite":sprite,"label":label.text}
+		npc_nodes.append(entry)
+		position_npc_label(entry)
+		if is_instance_valid(sprite):
+			sprite.frame_changed.connect(position_npc_label.bind(entry))
+			sprite.animation_changed.connect(position_npc_label.bind(entry))
 	event_status.text = "NPCs %d | Portais %d %s" % [npc_nodes.size(),portals.size(),content.error]
 	print("EVE map ",current_id,": ",event_status.text)
 
@@ -456,15 +478,18 @@ func update_npcs(delta: float) -> void:
 			continue
 		var node: Node2D = entry.node
 		var target: Vector2 = route[entry.step].pos
-		var movement := target-node.position
+		var holder: Node2D = entry.holder
+		var foot: Vector2 = holder.position-entry.sort_offset
+		var movement := target-foot
 		var sprite: AnimatedSprite2D = entry.sprite
 		if is_instance_valid(sprite) and movement.length() > 0.1:
 			var direction := posmod(roundi(atan2(-movement.x,-movement.y)/(PI/4.0)),8)
 			var anim: String = "walk_"+String(Characters.DIRS[direction])
 			if sprite.sprite_frames.has_animation(anim) and sprite.animation != anim:
 				sprite.play(anim)
-		node.position = node.position.move_toward(target,60.0*delta)
-		if node.position.distance_to(target) < 0.1:
+		foot = foot.move_toward(target,60.0*delta)
+		holder.position = foot+entry.sort_offset
+		if foot.distance_to(target) < 0.1:
 			entry.wait = maxf(0.0,float(route[entry.step].delay)/1000.0)
 			entry.step = (entry.step+1)%route.size()
 
@@ -487,9 +512,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var point := get_global_mouse_position()
 	for entry in npc_nodes:
 		var node: Node2D = entry.node
-		if Rect2(node.position-Vector2(16,40),Vector2(32,44)).has_point(point):
+		if npc_hit_rect(entry).has_point(point-node.global_position):
 			event_status.text = "NPC: %s | ID %d | clique %d" % [entry.data.name,entry.data.id,entry.data.click]
-			if actor.position.distance_to(node.position) <= 100.0:
+			if actor.position.distance_to(node.global_position) <= 100.0:
 				dialogue.title = entry.label
 				dialogue.dialog_text = "Diálogo original ainda não resolvido."
 				dialogue.popup_centered(Vector2i(360,140))
@@ -497,3 +522,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				event_status.text += " | Aproxime-se"
 			get_viewport().set_input_as_handled()
 			return
+
+func readable_npc_name(value: String) -> bool:
+	for i in range(value.length()):
+		var c := value.unicode_at(i)
+		if c < 32 or c > 126:
+			return false
+	return true
+
+func npc_hit_rect(entry: Dictionary) -> Rect2:
+	var sprite: AnimatedSprite2D = entry.sprite
+	if is_instance_valid(sprite) and sprite.sprite_frames.has_animation(sprite.animation):
+		var tex := sprite.sprite_frames.get_frame_texture(sprite.animation,sprite.frame)
+		if tex is AtlasTexture:
+			return Rect2(tex.margin.position-tex.get_size()/2.0,tex.region.size)
+	return Rect2(-16,-40,32,44)
+
+func position_npc_label(entry: Dictionary) -> void:
+	var label: Label = entry.name_label
+	if not is_instance_valid(label):
+		return
+	var rect := npc_hit_rect(entry)
+	label.size = label.get_minimum_size()
+	label.position = Vector2(rect.get_center().x-label.size.x/2.0,rect.position.y-label.size.y-5.0)

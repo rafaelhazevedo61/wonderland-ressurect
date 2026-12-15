@@ -14,7 +14,7 @@ func load_table(path: String) -> bool:
 			var b := int(d[o+10-i])
 			if b != 0:
 				name += String.chr(b)
-		entries[id] = {"name":name,"image":word(d,o+14),"portrait":word(d,o+88),"level":((int(d[o+37])^200)-1)&255}
+		entries[id] = {"name":name,"image_enlarge":((int(d[o+56])^200)-1)&255,"unknown_byte8":((int(d[o+87])^200)-1)&255,"image":word(d,o+14),"portrait":word(d,o+88),"level":((int(d[o+37])^200)-1)&255}
 	return true
 
 func word(d: PackedByteArray,o: int) -> int:

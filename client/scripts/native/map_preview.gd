@@ -7,6 +7,12 @@ var cells: PackedByteArray
 var actor: Node2D
 var character: AnimatedSprite2D
 var facing := "down"
+const Characters = preload("res://scripts/native/character_catalog.gd")
+var character_catalog := Characters.new()
+var native_frames: SpriteFrames
+var look_inputs: Array[SpinBox] = []
+var look_status: Label
+var actor_marker: Polygon2D
 var world_layer: Node2D
 var archive := Archive.new()
 var wem := Archive.new()
@@ -35,7 +41,9 @@ func _ready() -> void:
 		if name.ends_with(".map") and name.get_basename().is_valid_int():
 			ids.append(int(name.get_basename()))
 	ids.sort()
+	character_catalog.index_folder(root.path_join("jma"))
 	build_hud()
+	apply_look()
 	if ids.is_empty():
 		info.text = "Nenhum mapa encontrado"
 		return
@@ -87,6 +95,7 @@ func build_hud() -> void:
 		load_map(picker.get_item_id(index))
 		picker.release_focus())
 	refresh_picker("")
+	build_look_panel(box)
 
 func refresh_picker(filter: String) -> void:
 	picker.clear()
@@ -179,10 +188,11 @@ func load_map(id: int) -> void:
 	marker.polygon = PackedVector2Array([Vector2(-10,0), Vector2(-10,-35), Vector2(10,-35), Vector2(10,0)])
 	marker.color = Color.CYAN
 	actor.add_child(marker)
+	actor_marker = marker
 	var frames_path := "res://assets/generated/hero002_directional/frames.tres"
-	if ResourceLoader.exists(frames_path):
+	if native_frames != null or ResourceLoader.exists(frames_path):
 		character = AnimatedSprite2D.new()
-		character.sprite_frames = load(frames_path)
+		character.sprite_frames = native_frames if native_frames != null else load(frames_path)
 		character.position.y = -36
 		actor.add_child(character)
 		if character.sprite_frames.has_animation("idle_down"):
@@ -230,7 +240,7 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if search.has_focus() or picker.get_popup().visible or not get_window().has_focus():
+	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
 		update_character_animation(false)
 		return
 	var d := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -270,3 +280,51 @@ func update_character_animation(moving: bool) -> void:
 				character.animation = pose
 				character.set_frame_and_progress(0, 0.0)
 			return
+
+func build_look_panel(box: VBoxContainer) -> void:
+	var toggle := CheckButton.new()
+	toggle.text = "Personalizar personagem (IDs de modelo)"
+	box.add_child(toggle)
+	var panel := VBoxContainer.new()
+	box.add_child(panel)
+	panel.hide()
+	toggle.toggled.connect(func(on: bool): panel.visible = on)
+	for i in range(8):
+		var row := HBoxContainer.new()
+		panel.add_child(row)
+		var label := Label.new()
+		label.text = ["Corpo","Cabeça","Costas","Calçado","Acessório","Roupa","Chapéu","Arma"][i]
+		label.custom_minimum_size.x = 100
+		row.add_child(label)
+		var field := SpinBox.new()
+		field.max_value = 999999
+		field.value = [2000,2100,0,0,0,0,0,0][i]
+		row.add_child(field)
+		look_inputs.append(field)
+	var button := Button.new()
+	button.text = "Aplicar aparência"
+	panel.add_child(button)
+	button.pressed.connect(apply_look)
+	look_status = Label.new()
+	box.add_child(look_status)
+
+func apply_look() -> void:
+	var equipment: Array[int] = []
+	for i in range(2,8):
+		equipment.append(int(look_inputs[i].value))
+	var frames := character_catalog.build(int(look_inputs[0].value),int(look_inputs[1].value),equipment)
+	if frames == null:
+		look_status.text = "Modelo nativo indisponível; aparência anterior mantida"
+		return
+	native_frames = frames
+	look_status.text = "Personagem nativo | %d modelos indexados" % character_catalog.models.size()
+	if is_instance_valid(actor) and actor.is_inside_tree():
+		if not is_instance_valid(character):
+			character = AnimatedSprite2D.new()
+			character.position.y = -36
+			actor.add_child(character)
+		character.sprite_frames = frames
+		if is_instance_valid(actor_marker):
+			actor_marker.hide()
+		update_character_animation(false)
+	get_viewport().gui_release_focus()

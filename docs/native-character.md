@@ -1,0 +1,3 @@
+# Native character preview
+
+Launch native map preview as before. Default body 2000 and head 2100. Expand appearance panel and enter raw JMP model IDs (not item IDs), zero removes optional layer. Examples from supplied archives: hat 2245, weapon 2712; compatibility must be visually verified. Body candidates 2000/3000/4000/5000, corresponding head 2100/3100/4100/5100 if present. Apply retains prior appearance on missing model. Native frames are composed in memory, no PNG exports required. Existing exported character remains fallback. Fixed experimental layer order, original palette; no Item.dat mapping, palette customization, per-direction equipment order or inventory yet. Runtime testing required.

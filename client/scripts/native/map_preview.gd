@@ -10,7 +10,7 @@ var facing := "down"
 const Characters = preload("res://scripts/native/character_catalog.gd")
 var character_catalog := Characters.new()
 var native_frames: SpriteFrames
-var look_inputs: Array[SpinBox] = []
+var look_inputs: Array[OptionButton] = []
 var look_status: Label
 var actor_marker: Polygon2D
 var world_layer: Node2D
@@ -296,11 +296,25 @@ func build_look_panel(box: VBoxContainer) -> void:
 		label.text = ["Corpo","Cabeça","Costas","Calçado","Acessório","Roupa","Chapéu","Arma"][i]
 		label.custom_minimum_size.x = 100
 		row.add_child(label)
-		var field := SpinBox.new()
-		field.max_value = 999999
-		field.value = [2000,2100,0,0,0,0,0,0][i]
+		var field := OptionButton.new()
+		field.custom_minimum_size.x = 120
 		row.add_child(field)
 		look_inputs.append(field)
+		field.item_selected.connect(func(_index: int):
+			if i == 0:
+				refresh_look_options()
+			apply_look())
+	for id in [2000,3000,4000,5000]:
+		if character_catalog.available("%03d" % int(id / 1000), [""]).has(id):
+			look_inputs[0].add_item(str(id),id)
+	refresh_look_options()
+	var reset := Button.new()
+	reset.text = "Restaurar aparência"
+	panel.add_child(reset)
+	reset.pressed.connect(func():
+		look_inputs[0].select(0)
+		refresh_look_options()
+		apply_look())
 	var button := Button.new()
 	button.text = "Aplicar aparência"
 	panel.add_child(button)
@@ -311,10 +325,10 @@ func build_look_panel(box: VBoxContainer) -> void:
 func apply_look() -> void:
 	var equipment: Array[int] = []
 	for i in range(2,8):
-		equipment.append(int(look_inputs[i].value))
-	var frames := character_catalog.build(int(look_inputs[0].value),int(look_inputs[1].value),equipment)
+		equipment.append(selected_model(i))
+	var frames := character_catalog.build(selected_model(0),selected_model(1),equipment)
 	if frames == null:
-		look_status.text = "Modelo nativo indisponível; aparência anterior mantida"
+		look_status.text = "Falha: " + character_catalog.diagnostic + " | aparência anterior mantida"
 		return
 	native_frames = frames
 	look_status.text = "Personagem nativo | %d modelos indexados" % character_catalog.models.size()
@@ -328,3 +342,21 @@ func apply_look() -> void:
 			actor_marker.hide()
 		update_character_animation(false)
 	get_viewport().gui_release_focus()
+
+func selected_model(i: int) -> int:
+	var field := look_inputs[i]
+	return field.get_selected_id() if field.selected >= 0 else 0
+
+func refresh_look_options() -> void:
+	var body := selected_model(0)
+	var prefix := "%03d" % int(body / 1000)
+	for i in range(1,8):
+		var field := look_inputs[i]
+		field.clear()
+		field.add_item("Nenhum",0)
+		var families: Array = ["h"] if i == 1 else Characters.FAMILIES[i-2]
+		for id in character_catalog.available(prefix,families):
+			field.add_item(str(id),id)
+		field.select(0)
+		if i == 1 and field.item_count > 1:
+			field.select(1)

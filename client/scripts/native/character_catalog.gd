@@ -173,3 +173,41 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 					canvas.blend_rect(img,Rect2i(Vector2i.ZERO,img.get_size()),entry[1]+extent)
 			frames.add_frame(name,ImageTexture.create_from_image(canvas))
 	return frames
+
+# NPCs use archive prefix 001, independently of player body families.
+func build_npc(id: int) -> SpriteFrames:
+	var base := read_model(id,"001",[""])
+	if base.is_empty():
+		return null
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for group in range(16):
+		var keys: Array = []
+		for offset in [0,1,-1,2,-2,3,-3,4]:
+			var candidate := (0 if group < 8 else 8)+posmod(group+offset,8)
+			for key in base:
+				if key.x == candidate:
+					keys.append(key)
+			if not keys.is_empty():
+				break
+		if keys.is_empty():
+			for key in base:
+				if key.x == posmod(group+8,16):
+					keys.append(key)
+		if keys.is_empty():
+			continue
+		keys.sort_custom(func(a: Vector2i,b: Vector2i): return a.y < b.y)
+		var name: String = ("walk_" if group < 8 else "idle_")+String(DIRS[group%8])
+		frames.add_animation(name)
+		frames.set_animation_speed(name,10.0 if group < 8 else 4.35)
+		frames.set_animation_loop(name,true)
+		for key in keys:
+			var entry: Array = base[key]
+			var img: Image = entry[0]
+			var atlas := AtlasTexture.new()
+			atlas.atlas = ImageTexture.create_from_image(img)
+			atlas.region = Rect2(Vector2.ZERO,Vector2(img.get_size()))
+			var origin: Vector2 = entry[1]
+			atlas.margin = Rect2(origin+Vector2(256,256),Vector2(512,512)-Vector2(img.get_size()))
+			frames.add_frame(name,atlas)
+	return frames

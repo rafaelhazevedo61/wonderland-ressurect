@@ -20,7 +20,7 @@ func open(source: String) -> bool:
 	return true
 
 func content(id: int) -> Dictionary:
-	var out := {"npcs":[],"portals":[],"error":""}
+	var out := {"npcs":[],"portals":[],"events":{},"error":""}
 	if not maps.has(id):
 		return out
 	var f := FileAccess.open(path,FileAccess.READ)
@@ -51,7 +51,9 @@ func content(id: int) -> Dictionary:
 		var name := d.slice(p+3,p+3+mini(d[p+2],19)).get_string_from_ascii()
 		var pos := Vector2(d.decode_u32(p+23),d.decode_u32(p+27))
 		p += 31
-		p += 1+d[p]
+		var ref_count := int(d[p])
+		var refs := Array(d.slice(p+1,p+1+ref_count))
+		p += 1+ref_count
 		if p >= end:
 			break
 		p += 1+d[p]
@@ -75,7 +77,7 @@ func content(id: int) -> Dictionary:
 			break
 		var depth_offset := d.decode_s32(p+4)
 		p += 8
-		out.npcs.append({"id":npc,"click":click,"name":name,"pos":pos,"facing":facing,"route":route,"speed":speed,"mode":mode,"depth_offset":depth_offset})
+		out.npcs.append({"id":npc,"click":click,"name":name,"pos":pos,"facing":facing,"route":route,"speed":speed,"mode":mode,"depth_offset":depth_offset,"events":refs})
 	var warps := {}
 	p = offsets[6]
 	if p+2 > end:
@@ -98,16 +100,21 @@ func content(id: int) -> Dictionary:
 			return out
 		var eid := d.decode_u16(p)
 		var subn := int(d[p+23])
+		var branches: Array = []
+		out.events[eid] = branches
 		p += 24
 		for j in range(subn):
 			if p+23 > end:
 				return out
 			var unconditional := d[p+1]==1 and d.decode_u16(p+2)==0
 			var sn := int(d[p+22])
+			var branch := {"kind":int(d[p+1]),"condition":d.decode_u16(p+2),"response":d.decode_u16(p+4),"sessions":[]}
+			branches.append(branch)
 			p += 23
 			for k in range(sn):
 				if p+22 > end:
 					return out
+				branch.sessions.append({"ptr":int(d[p+1]),"d1":d.decode_u16(p+2),"d2":d.decode_u16(p+4),"d3":d.decode_u16(p+6),"d4":int(d[p+8])})
 				if unconditional and d[p+1]==1 and d.decode_u16(p+2)==3 and warps.has(d.decode_u16(p+4)):
 					events[eid] = warps[d.decode_u16(p+4)]
 				p += 22

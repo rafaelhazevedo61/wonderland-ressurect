@@ -32,6 +32,12 @@ const NpcCatalog = preload("res://scripts/native/npc_catalog.gd")
 var npc_catalog := NpcCatalog.new()
 var npc_art_cache := {}
 var dialogue: AcceptDialog
+const Talk = preload("res://scripts/native/talk_catalog.gd")
+var talk := Talk.new()
+var map_events := {}
+var dialogue_lines: Array[String] = []
+var dialogue_index := 0
+var dialogue_preview: CheckButton
 var portals: Array = []
 var portal_armed := false
 var npc_nodes: Array = []
@@ -56,6 +62,8 @@ func _ready() -> void:
 	ids.sort()
 	character_catalog.index_folder(root.path_join("jma"))
 	npc_catalog.load_table(root.path_join("data/Npc.dat"))
+	talk.load_table(root.path_join("data/Talk.dat"))
+	print("Talk records: ",talk.lines.size())
 	if not eve.open(root.path_join("data/Eve.emg")):
 		push_warning("Eve.emg unavailable")
 	build_hud()
@@ -125,7 +133,12 @@ func build_hud() -> void:
 	npc_names.toggled.connect(func(on: bool):
 		for entry in npc_nodes:
 			entry.name_label.visible = on)
+	dialogue_preview = CheckButton.new()
+	dialogue_preview.text = "Prévia de falas condicionais (debug)"
+	box.add_child(dialogue_preview)
 	dialogue = AcceptDialog.new()
+	dialogue.dialog_hide_on_ok = false
+	dialogue.confirmed.connect(advance_dialogue)
 	add_child(dialogue)
 	event_status = Label.new()
 	box.add_child(event_status)
@@ -279,6 +292,9 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
+	if dialogue.visible:
+		update_character_animation(false)
+		return
 	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
 		update_character_animation(false)
 		return
@@ -406,6 +422,7 @@ func refresh_look_options() -> void:
 func load_events(depth: Node2D) -> void:
 	var content := eve.content(current_id)
 	portals = content.portals
+	map_events = content.events
 	portal_layer = Node2D.new()
 	world_layer.add_child(portal_layer)
 	portal_layer.visible = event_debug.button_pressed
@@ -447,7 +464,7 @@ func load_events(depth: Node2D) -> void:
 				marker.hide()
 		var label := Label.new()
 		label.text = String(record.get("name",npc.name))
-		if label.text.is_empty() or not label.text.is_valid_ascii_identifier() and not readable_npc_name(label.text):
+		if label.text.is_empty() or label.text.contains("�"):
 			label.text = "NPC %d" % npc.id
 		label.visible = npc_names.button_pressed
 		label.add_theme_constant_override("outline_size",4)
@@ -515,9 +532,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if npc_hit_rect(entry).has_point(point-node.global_position):
 			event_status.text = "NPC: %s | ID %d | clique %d" % [entry.data.name,entry.data.id,entry.data.click]
 			if actor.position.distance_to(node.global_position) <= 100.0:
-				dialogue.title = entry.label
-				dialogue.dialog_text = "Diálogo original ainda não resolvido."
-				dialogue.popup_centered(Vector2i(360,140))
+				open_npc_dialogue(entry)
 			else:
 				event_status.text += " | Aproxime-se"
 			get_viewport().set_input_as_handled()
@@ -545,3 +560,48 @@ func position_npc_label(entry: Dictionary) -> void:
 	var rect := npc_hit_rect(entry)
 	label.size = label.get_minimum_size()
 	label.position = Vector2(rect.get_center().x-label.size.x/2.0,rect.position.y-label.size.y-5.0)
+
+func open_npc_dialogue(entry: Dictionary) -> void:
+	dialogue_lines.clear()
+	dialogue_index = 0
+	var preview := dialogue_preview.button_pressed
+	for event_id in entry.data.get("events",[]):
+		for branch in map_events.get(event_id,[]):
+			if not preview and (branch.kind != 1 or branch.condition != 0):
+				continue
+			var candidate: Array[String] = []
+			for session in branch.sessions:
+				# EVE ptr=1/d1=2 uses d2; ptr=2/d1=1 uses d3.
+				# Stop at unsupported actions in normal mode; never execute effects.
+				var talk_id := -1
+				if session.ptr == 1 and session.d1 == 2:
+					talk_id = session.d2
+				elif session.ptr == 2 and session.d1 == 1:
+					talk_id = session.d3
+				elif not preview:
+					break
+				if talk_id >= 0:
+					var line := talk.plain(talk_id)
+					if not line.is_empty():
+						candidate.append(line)
+			if not candidate.is_empty():
+				dialogue_lines.assign(candidate)
+				break
+		if not dialogue_lines.is_empty():
+			break
+	dialogue.title = entry.label + (" — prévia de evento" if preview else "")
+	if dialogue_lines.is_empty():
+		dialogue_lines.append("Nenhuma fala disponível sem resolver as condições do evento.")
+	show_dialogue_line()
+	dialogue.popup_centered(Vector2i(480,220))
+
+func show_dialogue_line() -> void:
+	dialogue.dialog_text = dialogue_lines[dialogue_index]
+	dialogue.ok_button_text = "Avançar" if dialogue_index+1 < dialogue_lines.size() else "Fechar"
+
+func advance_dialogue() -> void:
+	dialogue_index += 1
+	if dialogue_index >= dialogue_lines.size():
+		dialogue.hide()
+		return
+	show_dialogue_line()

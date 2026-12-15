@@ -35,7 +35,11 @@ var dialogue: AcceptDialog
 const Talk = preload("res://scripts/native/talk_catalog.gd")
 var talk := Talk.new()
 var map_events := {}
-var dialogue_lines: Array[String] = []
+const Events = preload("res://scripts/native/event_engine.gd")
+var event_engine := Events.new()
+var dialogue_lines: Array[Dictionary] = []
+var audio_root: String
+var dialogue_audio: AudioStreamPlayer
 var dialogue_index := 0
 var dialogue_preview: CheckButton
 var portals: Array = []
@@ -52,6 +56,10 @@ func _ready() -> void:
 		printerr("Usage: -- legacy-client-root [map-id]")
 		return
 	var root: String = args[0]
+	audio_root = root
+	event_engine.load_locale()
+	dialogue_audio = AudioStreamPlayer.new()
+	add_child(dialogue_audio)
 	if archive.load_archive(root.path_join("data/Ground.MMG")) != OK or wem.load_archive(root.path_join("data/Wem.MMG")) != OK or pics.load_folder(root.path_join("pic")) != OK:
 		printerr("Native resource load failed: ", root)
 		return
@@ -139,6 +147,9 @@ func build_hud() -> void:
 	dialogue = AcceptDialog.new()
 	dialogue.dialog_hide_on_ok = false
 	dialogue.confirmed.connect(advance_dialogue)
+	dialogue.visibility_changed.connect(func():
+		if not dialogue.visible:
+			dialogue_audio.stop())
 	add_child(dialogue)
 	event_status = Label.new()
 	box.add_child(event_status)
@@ -463,7 +474,7 @@ func load_events(depth: Node2D) -> void:
 				sprite.play(pose)
 				marker.hide()
 		var label := Label.new()
-		label.text = String(record.get("name",npc.name))
+		label.text = event_engine.npc_name(int(npc.id),String(record.get("name",npc.name)))
 		if label.text.is_empty() or label.text.contains("�"):
 			label.text = "NPC %d" % npc.id
 		label.visible = npc_names.button_pressed
@@ -562,41 +573,29 @@ func position_npc_label(entry: Dictionary) -> void:
 	label.position = Vector2(rect.get_center().x-label.size.x/2.0,rect.position.y-label.size.y-5.0)
 
 func open_npc_dialogue(entry: Dictionary) -> void:
-	dialogue_lines.clear()
 	dialogue_index = 0
 	var preview := dialogue_preview.button_pressed
-	for event_id in entry.data.get("events",[]):
-		for branch in map_events.get(event_id,[]):
-			if not preview and (branch.kind != 1 or branch.condition != 0):
-				continue
-			var candidate: Array[String] = []
-			for session in branch.sessions:
-				# EVE ptr=1/d1=2 uses d2; ptr=2/d1=1 uses d3.
-				# Stop at unsupported actions in normal mode; never execute effects.
-				var talk_id := -1
-				if session.ptr == 1 and session.d1 == 2:
-					talk_id = session.d2
-				elif session.ptr == 2 and session.d1 == 1:
-					talk_id = session.d3
-				elif not preview:
-					break
-				if talk_id >= 0:
-					var line := talk.plain(talk_id)
-					if not line.is_empty():
-						candidate.append(line)
-			if not candidate.is_empty():
-				dialogue_lines.assign(candidate)
-				break
-		if not dialogue_lines.is_empty():
-			break
+	dialogue_lines = event_engine.resolve(entry.data.get("events",[]),map_events,talk,preview)
+	print("Dialogue NPC ",entry.data.id,": ",dialogue_lines," | unsupported: ",event_engine.unsupported)
 	dialogue.title = entry.label + (" — prévia de evento" if preview else "")
 	if dialogue_lines.is_empty():
-		dialogue_lines.append("Nenhuma fala disponível sem resolver as condições do evento.")
+		dialogue_lines.append({"text":"Nenhuma fala disponível sem resolver as condições do evento.","sounds":[]})
 	show_dialogue_line()
 	dialogue.popup_centered(Vector2i(480,220))
 
 func show_dialogue_line() -> void:
-	dialogue.dialog_text = dialogue_lines[dialogue_index]
+	var line: Dictionary = dialogue_lines[dialogue_index]
+	dialogue.dialog_text = line.text
+	dialogue_audio.stop()
+	for sound in line.sounds:
+		for folder in ["sound","wav","audio","data"]:
+			var path := audio_root.path_join(folder).path_join(String(sound)+".wav")
+			if FileAccess.file_exists(path):
+				var stream := AudioStreamWAV.load_from_file(path)
+				if stream != null:
+					dialogue_audio.stream = stream
+					dialogue_audio.play()
+					break
 	dialogue.ok_button_text = "Avançar" if dialogue_index+1 < dialogue_lines.size() else "Fechar"
 
 func advance_dialogue() -> void:

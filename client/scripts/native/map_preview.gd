@@ -41,6 +41,11 @@ var dialogue_lines: Array[Dictionary] = []
 var audio_root: String
 var dialogue_audio: AudioStreamPlayer
 var dialogue_index := 0
+const Quest = preload("res://scripts/native/quest_state.gd")
+var starter_quest := Quest.new()
+var quest_choice: ConfirmationDialog
+var quest_status: Label
+var quest_next := 0
 var dialogue_preview: CheckButton
 var portals: Array = []
 var portal_armed := false
@@ -144,6 +149,19 @@ func build_hud() -> void:
 	dialogue_preview = CheckButton.new()
 	dialogue_preview.text = "Prévia de falas condicionais (debug)"
 	box.add_child(dialogue_preview)
+	starter_quest.load_state()
+	quest_status = Label.new()
+	box.add_child(quest_status)
+	refresh_quest_status()
+	quest_choice = ConfirmationDialog.new()
+	quest_choice.title = "Um companheiro de viagem"
+	quest_choice.cancel_button_text = "Agora não"
+	quest_choice.confirmed.connect(func():
+		if starter_quest.transition(quest_next):
+			refresh_quest_status()
+		else:
+			event_status.text = "Não foi possível salvar a missão.")
+	add_child(quest_choice)
 	dialogue = AcceptDialog.new()
 	dialogue.dialog_hide_on_ok = false
 	dialogue.confirmed.connect(advance_dialogue)
@@ -303,7 +321,7 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if dialogue.visible:
+	if dialogue.visible or quest_choice.visible:
 		update_character_animation(false)
 		return
 	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
@@ -573,6 +591,9 @@ func position_npc_label(entry: Dictionary) -> void:
 	label.position = Vector2(rect.get_center().x-label.size.x/2.0,rect.position.y-label.size.y-5.0)
 
 func open_npc_dialogue(entry: Dictionary) -> void:
+	if current_id == 11016 and not dialogue_preview.button_pressed and int(entry.data.id) == 17162:
+		open_starter_quest()
+		return
 	dialogue_index = 0
 	var preview := dialogue_preview.button_pressed
 	dialogue_lines = event_engine.resolve(entry.data.get("events",[]),map_events,talk,preview)
@@ -604,3 +625,20 @@ func advance_dialogue() -> void:
 		dialogue.hide()
 		return
 	show_dialogue_line()
+
+func refresh_quest_status() -> void:
+	var states := ["Disponível","Aceita — fale novamente com o Macaquinho","Concluída"]
+	quest_status.text = "Missão inicial: %s | Bits: %d" % [states[starter_quest.stage],starter_quest.bits]
+
+func open_starter_quest() -> void:
+	if starter_quest.stage == 2:
+		dialogue_lines.assign([{"text":"Uh, uh! Obrigado pela companhia!","sounds":[]}])
+		dialogue_index = 0
+		dialogue.title = "Macaquinho"
+		show_dialogue_line()
+		dialogue.popup_centered(Vector2i(480,220))
+		return
+	quest_next = starter_quest.stage+1
+	quest_choice.dialog_text = "Você quer ajudar o macaquinho e fazer companhia a ele?" if quest_next == 1 else "O macaquinho está feliz com sua ajuda. Concluir missão e receber 100 bits?"
+	quest_choice.ok_button_text = "Aceitar" if quest_next == 1 else "Concluir"
+	quest_choice.popup_centered(Vector2i(480,220))

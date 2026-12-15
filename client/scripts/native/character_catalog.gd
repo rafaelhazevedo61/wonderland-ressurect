@@ -129,7 +129,7 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 		keys.sort_custom(func(a: Vector2i,b: Vector2i): return a.y < b.y)
 		if keys.is_empty():
 			return null
-		var name := ("walk_" if group < 8 else "idle_") + DIRS[group % 8]
+		var name: String = ("walk_" if group < 8 else "idle_") + String(DIRS[group % 8])
 		frames.add_animation(name)
 		frames.set_animation_speed(name,10.0 if group < 8 else 4.35)
 		frames.set_animation_loop(name,group < 8)

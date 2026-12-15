@@ -2,6 +2,8 @@ extends RefCounted
 const DIRS := ["up", "up_left", "left", "down_left", "down", "down_right", "right", "up_right"]
 var models: Dictionary = {}
 var cache: Dictionary = {}
+var diagnostic := ""
+const FAMILIES := [["e","e1","e2","e3"],["s"],["a"],["e","e1","e2","e3"],["c","c1","c2"],["w","w1","w2","w3"]]
 
 func index_folder(folder: String) -> void:
 	models.clear()
@@ -33,14 +35,35 @@ func index_folder(folder: String) -> void:
 			var size := idx.decode_u32(p+20)
 			var off := idx.decode_u32(p+24)
 			if key.is_valid_int() and size > 0 and off + size <= f.get_length():
-				models[int(key)] = [folder.path_join(name), off, size]
+				var id := int(key)
+				var stem := name.get_basename().to_lower()
+				var family := stem.substr(3).split("_")[0]
+				var prefix := stem.left(3)
+				if not models.has(id):
+					models[id] = []
+				models[id].append([folder.path_join(name), off, size, prefix, family])
 
-func read_model(id: int) -> Dictionary:
-	if cache.has(id):
-		return cache[id]
-	if not models.has(id):
+func available(prefix: String, families: Array) -> Array[int]:
+	var result: Array[int] = []
+	for id in models:
+		for entry in models[id]:
+			if entry[3] == prefix and entry[4] in families:
+				result.append(id)
+				break
+	result.sort()
+	return result
+
+func read_model(id: int, prefix: String, families: Array) -> Dictionary:
+	var e: Array = []
+	for entry in models.get(id, []):
+		if entry[3] == prefix and entry[4] in families:
+			e = entry
+	if e.is_empty():
+		diagnostic = "Modelo %d ausente na família %s/%s" % [id, prefix, str(families)]
 		return {}
-	var e: Array = models[id]
+	var cache_key := "%s:%d" % [e[0], id]
+	if cache.has(cache_key):
+		return cache[cache_key]
 	var f := FileAccess.open(e[0], FileAccess.READ)
 	if f == null:
 		return {}
@@ -82,33 +105,37 @@ func read_model(id: int) -> Dictionary:
 				rgba[dest+1] = d[q+1]
 				rgba[dest+2] = d[q]
 				rgba[dest+3] = 0 if ix == 0 or (d[q+2] == 0 and d[q+1] == 255 and d[q] == 0) else 255
+				if ix >= 250 and d[q] == 255 and d[q+1] == 0 and d[q+2] == 0:
+					rgba[dest+3] = 0
 		var image := Image.create_from_data(w,h,false,Image.FORMAT_RGBA8,rgba)
-		var origin := Vector2i(int(d.decode_u16(p+16))-int(d.decode_u16(p+12)/2.0),int(d.decode_u16(p+18))-int(d.decode_u16(p+14)/2.0))
+		var origin := Vector2i(int(d.decode_u16(p+16))-int(d.decode_u16(p+12)/2.0),int(d.decode_u16(p+18))-int(d.decode_u16(p+14))+32+(68 if d.decode_u16(p+14) == 256 else 0)+36)
 		result[Vector2i(group,int(parts[1]))] = [image,origin]
 	if cache.size() >= 24:
 		cache.clear()
-	cache[id] = result
+	cache[cache_key] = result
 	return result
 
 func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
-	var base := read_model(body)
+	diagnostic = ""
+	var prefix := "%03d" % int(body / 1000)
+	var base := read_model(body, prefix, [""])
 	if base.is_empty():
 		return null
 	var layers: Array[Dictionary] = [base]
-	for id in equipment.slice(0, 4):
-		if id > 0:
-			var layer := read_model(id)
+	for i in [0,1,2,3]:
+		if equipment[i] > 0:
+			var layer := read_model(equipment[i], prefix, FAMILIES[i])
 			if layer.is_empty():
 				return null
 			layers.append(layer)
 	if head > 0:
-		var layer := read_model(head)
+		var layer := read_model(head, prefix, ["h"])
 		if layer.is_empty():
 			return null
 		layers.append(layer)
-	for id in equipment.slice(4):
-		if id > 0:
-			var layer := read_model(id)
+	for i in [4,5]:
+		if equipment[i] > 0:
+			var layer := read_model(equipment[i], prefix, FAMILIES[i])
 			if layer.is_empty():
 				return null
 			layers.append(layer)
@@ -128,6 +155,7 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 				keys.append(key)
 		keys.sort_custom(func(a: Vector2i,b: Vector2i): return a.y < b.y)
 		if keys.is_empty():
+			diagnostic = "Corpo sem grupo %d" % group
 			return null
 		var name: String = ("walk_" if group < 8 else "idle_") + String(DIRS[group % 8])
 		frames.add_animation(name)
@@ -135,6 +163,9 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 		frames.set_animation_loop(name,group < 8)
 		for key in keys:
 			var canvas := Image.create_empty(extent.x*2,extent.y*2,false,Image.FORMAT_RGBA8)
+			if base[key][0].get_used_rect().size == Vector2i.ZERO:
+				diagnostic = "Corpo transparente no grupo %d fase %d" % [key.x,key.y]
+				return null
 			for layer in layers:
 				if layer.has(key):
 					var entry: Array = layer[key]

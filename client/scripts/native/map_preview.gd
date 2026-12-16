@@ -165,6 +165,10 @@ func build_hud() -> void:
 	battle_button.text = "Batalha nativa (prévia)"
 	box.add_child(battle_button)
 	battle_button.pressed.connect(open_native_battle)
+	var reborn_button := Button.new()
+	reborn_button.text = "Batalha Reborn (laboratório local)"
+	box.add_child(reborn_button)
+	reborn_button.pressed.connect(open_reborn_lab)
 	event_debug = CheckButton.new()
 	event_debug.text = "Mostrar portais"
 	box.add_child(event_debug)
@@ -717,3 +721,16 @@ func open_native_battle() -> void:
 	if not record.is_empty():
 		enemy = character_catalog.build_npc(int(record.image),int(record.unknown_byte8)==1,int(record.image_enlarge))
 	native_battle.open_battle(int(map.get("battle_bg",0)),pics,frames,enemy,"Macaquinho (teste)")
+
+func open_reborn_lab() -> void:
+	var lab := ProjectSettings.globalize_path("res://../tools/output/reborn_battle_lab")
+	if not FileAccess.file_exists(lab.path_join("project.godot")):
+		event_status.text = "Prepare o laboratório: python tools/prepare_reborn_battle.py gdre_export.zip"
+		return
+	var body := clampi(int(selected_model(0)/1000)-1,1,4)
+	var head := maxi(0,selected_model(1)-(body+1)*1000-100)
+	var args := PackedStringArray(["--path",lab,"--",audio_root,str(map.get("battle_bg",50)),str(body),str(head)])
+	for id in native_inventory.equipment.values():
+		args.append(str(id))
+	var pid := OS.create_process(OS.get_executable_path(),args)
+	event_status.text = "Laboratório aberto em processo separado." if pid > 0 else "Falha ao abrir laboratório."

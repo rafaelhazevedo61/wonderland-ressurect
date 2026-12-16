@@ -3,13 +3,21 @@ import argparse
 import pathlib
 import zipfile
 import shutil
+import subprocess
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("tools/output/reborn_battle_lab"))
+    parser.add_argument('--godot', type=pathlib.Path, help='Godot executable for resource import')
+    parser.add_argument('--import-only', action='store_true', help='Import an existing lab without extracting again')
     args = parser.parse_args()
     out = args.output.resolve()
+    if args.import_only:
+        if not args.godot or not (out / 'project.godot').is_file():
+            parser.error('--import-only requires --godot and an existing lab')
+        subprocess.run([str(args.godot.resolve()), '--headless', '--path', str(out), '--editor', '--import'], check=True)
+        return
     if out.exists():
         raise SystemExit("Output already exists; choose a fresh directory.")
     with zipfile.ZipFile(args.archive) as z:
@@ -34,6 +42,8 @@ def main():
     templates = pathlib.Path(__file__).resolve().parent / "reborn_lab"
     for name in ("wr_lab.gd", "wr_lab.tscn", "wr_actions.gd"):
         shutil.copyfile(templates / name, out / name)
+    if args.godot:
+        subprocess.run([str(args.godot.resolve()), "--headless", "--path", str(out), "--editor", "--import"], check=True)
     print(f"Local battle lab prepared: {out}")
     print("No recovered source files should be committed or redistributed.")
 

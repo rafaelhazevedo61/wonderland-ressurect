@@ -1,1 +1,286 @@
-{}
+{
+  "10000": {
+    "name": "Question Mark (Unreleased)",
+    "description": "Interrogação."
+  },
+  "10001": {
+    "name": "Question Mark 2 (Unreleased)",
+    "description": "Desconhecido."
+  },
+  "10002": {
+    "name": "Plate",
+    "description": "Prato utilizado para servir alimentos."
+  },
+  "10003": {
+    "name": "Violin",
+    "description": "Instrumento clássico ocidental, leve e de som melodioso."
+  },
+  "10004": {
+    "name": "Syringe",
+    "description": "Contém medicamento que pode ser injetado para tratar pacientes."
+  },
+  "10031": {
+    "name": "Copper Knife",
+    "description": "Faca fabricadoa com cobre."
+  },
+  "10032": {
+    "name": "Bronze Knife",
+    "description": "Faca fabricadoa com bronze."
+  },
+  "10033": {
+    "name": "Iron Knife",
+    "description": "Faca fabricadoa com ferro."
+  },
+  "10034": {
+    "name": "Hematite Knife",
+    "description": "Faca fabricadoa com hematita."
+  },
+  "10035": {
+    "name": "Steel Knife",
+    "description": "Faca fabricadoa com aço."
+  },
+  "10036": {
+    "name": "Copper Long Blade",
+    "description": "Lâmina longa fabricadoa com cobre."
+  },
+  "10037": {
+    "name": "Bronze Long Blade",
+    "description": "Lâmina longa fabricadoa com bronze."
+  },
+  "10038": {
+    "name": "Iron Long Blade",
+    "description": "Lâmina longa fabricadoa com ferro."
+  },
+  "10039": {
+    "name": "Hematite Long Blade",
+    "description": "Lâmina longa fabricadoa com hematita."
+  },
+  "10040": {
+    "name": "Steel Long Blade",
+    "description": "Lâmina longa fabricadoa com aço."
+  },
+  "10041": {
+    "name": "Copper Military Saber",
+    "description": "Sabre militar fabricado com cobre."
+  },
+  "10042": {
+    "name": "Bronze Military Saber",
+    "description": "Sabre militar fabricado com bronze."
+  },
+  "10043": {
+    "name": "Iron Military Saber",
+    "description": "Sabre militar fabricado com ferro."
+  },
+  "10044": {
+    "name": "Hematite Military Saber",
+    "description": "Sabre militar fabricado com hematita."
+  },
+  "10045": {
+    "name": "Steel Military Saber",
+    "description": "Sabre militar fabricado com aço."
+  },
+  "10046": {
+    "name": "Wind Blade",
+    "description": "Lâmina leve que parece cortar o ar ao ser brandida."
+  },
+  "10047": {
+    "name": "Crystal Knife",
+    "description": "Faca feita de minério de cristal."
+  },
+  "10048": {
+    "name": "Crescent Blade",
+    "description": "Lâmina especialmente destinada ao combate contra cavalaria."
+  },
+  "10049": {
+    "name": "Curved Steel Blade",
+    "description": "Lâmina de aço curvada como a lua."
+  },
+  "10050": {
+    "name": "Arabian Scimitar",
+    "description": "Lâmina curva originária da Arábia, de grande poder destrutivo."
+  },
+  "10051": {
+    "name": "Pirate Scimitar",
+    "description": "Lâmina curva utilizada por piratas."
+  },
+  "10052": {
+    "name": "Primordial Katana",
+    "description": "Lâmina oriental própria para golpes cortantes."
+  },
+  "10053": {
+    "name": "Blue Moon Blade",
+    "description": "Lâmina oriental de qualidade excepcional e fio extremamente afiado."
+  },
+  "10054": {
+    "name": "Yaksha Demon Blade",
+    "description": "Arma invisível utilizada pelos Yaksha em assassinatos."
+  },
+  "10055": {
+    "name": "Unicorn Blade",
+    "description": "Forjada a partir do chifre de um unicórnio, possui poder sagrado."
+  },
+  "10056": {
+    "name": "Evil Dragon Poison Blade",
+    "description": "Criada pelos descendentes do dragão maligno com suas presas venenosas após sua derrota."
+  },
+  "10057": {
+    "name": "Celestial Violet",
+    "description": "Lâmina secreta que surge quando o céu brilha em violeta, antes de uma chuva de sangue."
+  },
+  "10058": {
+    "name": "Red Moon",
+    "description": "Lâmina desperta de brilho vermelho que ressoa com a lua de sangue."
+  },
+  "10059": {
+    "name": "Eir's Divine Blade (Unreleased)",
+    "description": "Arma da divindade da medicina Eir, com efeito misterioso."
+  },
+  "10060": {
+    "name": "Brat's Demon Blade (Unreleased)",
+    "description": "Grande lâmina criada dos ossos do dragão demoníaco Brat, capaz de afastar poderes sagrados."
+  },
+  "10061": {
+    "name": "Blade of the Gods (Unreleased)",
+    "description": "Arma dos deuses antigos cujo poder divino aumenta com o passar dos anos."
+  },
+  "10062": {
+    "name": "Damaged Knife",
+    "description": "Faca quebrada pelo uso excessivo."
+  },
+  "10063": {
+    "name": "Roca's Scimitar",
+    "description": "Arma habitual de Roca, em forma de lua crescente."
+  },
+  "10064": {
+    "name": "Demon Slayer",
+    "description": "Lâmina japonesa extremamente afiada utilizada por Sano."
+  },
+  "10065": {
+    "name": "Cold Iron Knife",
+    "description": "Faca de ferro de alta pureza, forjada a baixa temperatura, à qual o sangue não adere."
+  },
+  "10066": {
+    "name": "Indian Scimitar",
+    "description": "Lâmina curva indiana que aproveita o fluxo de ar para alcançar maior velocidade."
+  },
+  "10067": {
+    "name": "Katana",
+    "description": "Arma tradicional dos samurais orientais e símbolo de sua posição."
+  },
+  "10068": {
+    "name": "Survival Steel Knife",
+    "description": "Pequena lâmina poderosa de aço que estimula ataques violentos."
+  },
+  "10069": {
+    "name": "Assassin Set Blade",
+    "description": "Arma favorita dos assassinos. Conjunto completo: dobra os valores de incrustação."
+  },
+  "10070": {
+    "name": "Samurai Soul Steel Katana",
+    "description": "Katana quase perfeita, sempre levemente morna. Dizem que corta cabelos e pedras."
+  },
+  "10071": {
+    "name": "Azure Dragon Twin Blades (Unreleased)",
+    "description": "Par de lâminas azuis em forma de dragão."
+  },
+  "10072": {
+    "name": "Sea Moon Twin Blades (Unreleased)",
+    "description": "Par de lâminas semelhantes à lua refletida no mar."
+  },
+  "10073": {
+    "name": "Ninja Blade",
+    "description": "Arma tradicional dos samurais orientais e símbolo de sua posição."
+  },
+  "10074": {
+    "name": "Wind Set Blade",
+    "description": "Conjunto completo: chance de aumentar o dano contra inimigos de terra; dano contra inimigos de fogo reduzido à metade."
+  },
+  "10075": {
+    "name": "Spring Rain",
+    "description": "Katana exclusiva de Hayate."
+  },
+  "10076": {
+    "name": "Red Lotus Blade",
+    "description": "Sabre militar vermelho-escuro feito de minério de cobre."
+  },
+  "10077": {
+    "name": "Devastating Scimitar",
+    "description": "Arma exclusiva de Roca após o renascimento."
+  },
+  "10078": {
+    "name": "Crescent Guandao",
+    "description": "Guandao em forma de meia-lua, forjado com madeira e aço."
+  },
+  "10079": {
+    "name": "Eir's Beast Bone Blade",
+    "description": "Arma da divindade da medicina Eir, com excelentes efeitos de ataque e defesa."
+  },
+  "10080": {
+    "name": "Skycleaver Guandao",
+    "description": "Dizem que pode cortar o céu. Aumenta o poder de ataque."
+  },
+  "10081": {
+    "name": "Muramasa",
+    "description": "Arma exclusiva de Hayate após o renascimento."
+  },
+  "10082": {
+    "name": "Ice Blue Guandao",
+    "description": "Guandao elegante de lâmina azul-clara."
+  },
+  "10083": {
+    "name": "Scarlet Flame Blade",
+    "description": "Grande lâmina vermelha feita de hematita."
+  },
+  "10084": {
+    "name": "Deathly Silence Scythe",
+    "description": "Foice de lâmina branca como neve, adornada com um crânio."
+  },
+  "10085": {
+    "name": "Godslayer Scythe",
+    "description": "Segundo a lenda, pode eliminar todas as divindades. Possui ataque e defesa muito elevados."
+  },
+  "10086": {
+    "name": "Shadow Moon Guandao",
+    "description": "Guandao crescente de lâmina negra."
+  },
+  "10087": {
+    "name": "Scarlet Flame Scythe",
+    "description": "Foice de lâmina vermelha que aumenta ataque e defesa quando equipada."
+  },
+  "10088": {
+    "name": "Dragon Slayer Blade",
+    "description": "Arma forjada com metal especial pelo emissário matador de dragões Dala, de enorme poder de ataque."
+  },
+  "10089": {
+    "name": "Radiant Flame Guandao",
+    "description": "Guandao crescente com lâmina da cor das chamas."
+  },
+  "10090": {
+    "name": "Demon Shadow Scythe",
+    "description": "Foice crescente de lâmina negra."
+  },
+  "10091": {
+    "name": "Bloodthirsty War Blade",
+    "description": "Equipamento exclusivo superaprimorado de Jiusinuo, impossível de reparar."
+  },
+  "10092": {
+    "name": "Golden Dragon Blade",
+    "description": "Grande lâmina de brilho dourado, semelhante a um dragão, com excelente poder de ataque."
+  },
+  "10093": {
+    "name": "Imperial Silver Scimitar",
+    "description": "Arma exclusiva de Roca imperial."
+  },
+  "10094": {
+    "name": "Imperial Mithril Scimitar",
+    "description": "Arma exclusiva de Roca imperial após o renascimento."
+  },
+  "10095": {
+    "name": "Golden Scimitar",
+    "description": "Arma exclusiva de Roca, feita de ouro."
+  },
+  "10100": {
+    "name": "Onikiri",
+    "description": "Lâminas duplas forjadas por um mestre. Dizem que cortam até demônios. Chance de crítico de 46%."
+  }
+}

@@ -115,33 +115,47 @@ func open_battle(bg: int,pictures,player: SpriteFrames,enemy: SpriteFrames,enemy
 	popup(Rect2i(Vector2i.ZERO,Vector2i(available)))
 	rescale()
 func fighter(pos: Vector2,frames: SpriteFrames,pose: String,caption: String) -> void:
+	var sprite: AnimatedSprite2D
 	if frames != null:
-		var sprite := AnimatedSprite2D.new()
+		sprite = AnimatedSprite2D.new()
 		sprite.sprite_frames = frames
-		sprite.position = pos
 		canvas.add_child(sprite)
 		if frames.has_animation(pose):
 			sprite.play(pose)
 		elif not frames.get_animation_names().is_empty():
 			sprite.play(frames.get_animation_names()[0])
-		align_feet(sprite,pos)
-		sprite.frame_changed.connect(align_feet.bind(sprite,pos))
-		sprite.animation_changed.connect(align_feet.bind(sprite,pos))
+	var info := Node2D.new()
+	canvas.add_child(info)
 	var label := Label.new()
 	label.text = caption
-	label.position = pos+Vector2(-35,-85)
-	canvas.add_child(label)
+	label.add_theme_font_size_override("font_size",12)
+	label.position = Vector2(-label.get_minimum_size().x/2.0,-18)
+	info.add_child(label)
 	for i in range(2):
 		var back := ColorRect.new()
-		back.position = pos+Vector2(-30,-60+i*8)
+		back.position = Vector2(-30,i*8)
 		back.size = Vector2(60,6)
 		back.color = Color(0.12,0.12,0.12,0.85)
-		canvas.add_child(back)
+		info.add_child(back)
 		var bar := ColorRect.new()
 		bar.position = Vector2(1,1)
 		bar.size = Vector2(58,4)
 		bar.color = Color(0.2,0.8,0.25) if i == 0 else Color(0.2,0.55,1)
 		back.add_child(bar)
+	update_fighter_info(sprite,pos,info)
+	if is_instance_valid(sprite):
+		sprite.frame_changed.connect(update_fighter_info.bind(sprite,pos,info))
+		sprite.animation_changed.connect(update_fighter_info.bind(sprite,pos,info))
+
+func update_fighter_info(sprite: AnimatedSprite2D,pos: Vector2,info: Node2D) -> void:
+	var height := 48.0
+	if is_instance_valid(sprite):
+		align_feet(sprite,pos)
+		if sprite.sprite_frames.has_animation(sprite.animation):
+			var tex := sprite.sprite_frames.get_frame_texture(sprite.animation,sprite.frame)
+			if tex != null:
+				height = tex.region.size.y if tex is AtlasTexture else tex.get_height()
+	info.position = pos-Vector2(0,height+22)
 
 func align_feet(sprite: AnimatedSprite2D,pos: Vector2) -> void:
 	if not sprite.sprite_frames.has_animation(sprite.animation):
@@ -178,7 +192,13 @@ func build_wheel(pos: Vector2) -> void:
 		var button: BaseButton
 		if tex != null:
 			var image_button := TextureButton.new()
-			image_button.texture_normal = tex
+			var frame_height := int(tex.get_height()/3)
+			if frame_height > 0 and tex.get_height()%3 == 0:
+				image_button.texture_normal = wheel_frame(tex,0,frame_height)
+				image_button.texture_hover = wheel_frame(tex,1,frame_height)
+				image_button.texture_pressed = wheel_frame(tex,2,frame_height)
+			else:
+				image_button.texture_normal = tex
 			image_button.ignore_texture_size = true
 			image_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 			button = image_button
@@ -191,3 +211,10 @@ func build_wheel(pos: Vector2) -> void:
 		button.tooltip_text = actions[i]
 		wheel.add_child(button)
 		button.pressed.connect(command.bind(actions[i]))
+
+func wheel_frame(tex: Texture2D,index: int,frame_height: int) -> AtlasTexture:
+	var frame := AtlasTexture.new()
+	frame.atlas = tex
+	frame.region = Rect2(0,index*frame_height,tex.get_width(),frame_height)
+	frame.filter_clip = true
+	return frame

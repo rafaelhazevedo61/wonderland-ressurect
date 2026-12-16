@@ -46,6 +46,8 @@ var starter_quest := Quest.new()
 var quest_choice: ConfirmationDialog
 var quest_status: Label
 var quest_next := 0
+const BattlePanel = preload("res://scripts/native/battle_panel.gd")
+var battle_panel: Window
 var dialogue_preview: CheckButton
 var portals: Array = []
 var portal_armed := false
@@ -133,6 +135,17 @@ func build_hud() -> void:
 		picker.release_focus())
 	refresh_picker("")
 	build_look_panel(box)
+	battle_panel = BattlePanel.new()
+	battle_panel.visible = false
+	add_child(battle_panel)
+	var inventory_button := Button.new()
+	inventory_button.text = "Inventário e equipamentos"
+	box.add_child(inventory_button)
+	inventory_button.pressed.connect(battle_panel.open_panel.bind(false))
+	var battle_button := Button.new()
+	battle_button.text = "Batalha de teste"
+	box.add_child(battle_button)
+	battle_button.pressed.connect(battle_panel.open_panel.bind(true))
 	event_debug = CheckButton.new()
 	event_debug.text = "Mostrar portais"
 	box.add_child(event_debug)
@@ -321,7 +334,7 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if dialogue.visible or quest_choice.visible:
+	if dialogue.visible or quest_choice.visible or battle_panel.visible:
 		update_character_animation(false)
 		return
 	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
@@ -551,7 +564,7 @@ func check_portals() -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not ready_map or not event is InputEventMouseButton:
+	if not ready_map or battle_panel.visible or not event is InputEventMouseButton:
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
 		return

@@ -1,0 +1,3 @@
+# Batalha e inventário — protótipo
+
+Use os botões Inventário e equipamentos e Batalha de teste no explorador. Equipe bastão e roupa antes de lutar. Ataque, defesa, poção e fuga consomem ou encerram turnos; vitória concede 20 bits e uma concha. Equipamentos alteram atributos, não sprites. Vida reinicia a cada batalha. Inventário e recompensas persistem em user://battle_inventory.json; bits de quest permanecem separados nesta versão. O encontro é manual e usa dados próprios, não os registros de batalha ou Item.dat originais. Não há integração de servidor, grupos, habilidades, captura ou grade tática. Teste isolado: Godot --headless --path client --script res://scripts/native/test_battle_inventory.gd. Não executado nesta entrega.

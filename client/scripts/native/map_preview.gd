@@ -48,6 +48,8 @@ var quest_status: Label
 var quest_next := 0
 const BattlePanel = preload("res://scripts/native/battle_panel.gd")
 var battle_panel: Window
+const NativeInventory = preload("res://scripts/native/native_inventory_panel.gd")
+var native_inventory: Window
 var dialogue_preview: CheckButton
 var portals: Array = []
 var portal_armed := false
@@ -141,7 +143,15 @@ func build_hud() -> void:
 	var inventory_button := Button.new()
 	inventory_button.text = "Inventário e equipamentos"
 	box.add_child(inventory_button)
-	inventory_button.pressed.connect(battle_panel.open_panel.bind(false))
+	native_inventory = NativeInventory.new()
+	native_inventory.visible = false
+	native_inventory.configure(audio_root)
+	add_child(native_inventory)
+	inventory_button.pressed.connect(native_inventory.open_panel)
+	var prototype_button := Button.new()
+	prototype_button.text = "Equipamentos de teste (legado)"
+	box.add_child(prototype_button)
+	prototype_button.pressed.connect(battle_panel.open_panel.bind(false))
 	var battle_button := Button.new()
 	battle_button.text = "Batalha de teste"
 	box.add_child(battle_button)
@@ -334,7 +344,7 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if dialogue.visible or quest_choice.visible or battle_panel.visible:
+	if dialogue.visible or quest_choice.visible or battle_panel.visible or native_inventory.visible:
 		update_character_animation(false)
 		return
 	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
@@ -564,7 +574,7 @@ func check_portals() -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not ready_map or battle_panel.visible or not event is InputEventMouseButton:
+	if not ready_map or battle_panel.visible or native_inventory.visible or not event is InputEventMouseButton:
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
 		return

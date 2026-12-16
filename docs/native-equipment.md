@@ -1,0 +1,3 @@
+# Equipamentos nativos PR61
+
+Seis slots com ícones, transferência de uma unidade entre mochila e equipamento, troca com retorno do anterior, retirada sem seleção, validação de slot e arte disponível. Save v2 aceita o array legado. Sem espaço ou falha ao abrir save: rollback em memória. Sincronização visual ao carregar e equipar. Mapeamento de slots baseado na ordem do compositor existente, ainda requer validação com itens reais. Nível, atributos de combate, restrições de classe e skin original não implementados. Personalização debug pode divergir da aparência equipada. Testes Godot não executados.

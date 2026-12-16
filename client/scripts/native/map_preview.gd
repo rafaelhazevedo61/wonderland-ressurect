@@ -147,7 +147,9 @@ func build_hud() -> void:
 	native_inventory.visible = false
 	native_inventory.configure(audio_root)
 	add_child(native_inventory)
-	native_inventory.equipment_requested.connect(preview_item_equipment)
+	native_inventory.appearance_validator = can_wear_item
+	native_inventory.equipment_changed.connect(sync_equipment_appearance)
+	sync_equipment_appearance.call_deferred()
 	inventory_button.pressed.connect(native_inventory.open_panel)
 	var prototype_button := Button.new()
 	prototype_button.text = "Equipamentos de teste (legado)"
@@ -667,21 +669,33 @@ func open_starter_quest() -> void:
 	quest_choice.ok_button_text = "Aceitar" if quest_next == 1 else "Concluir"
 	quest_choice.popup_centered(Vector2i(480,220))
 
-func preview_item_equipment(item: Dictionary,slot: int) -> void:
-	var body := selected_model(0)
-	var index := int(body/1000)-2
-	if index < 0 or index >= item.art.size() or slot < 0 or slot >= 6:
-		native_inventory.feedback = "Corpo ou posição incompatível."
-		native_inventory.refresh()
-		return
-	var model := int(item.art[index])
-	var field := look_inputs[slot+2]
+func equipment_model(item: Dictionary) -> int:
+	var index := int(selected_model(0)/1000)-2
+	return int(item.art[index]) if index >= 0 and index < item.art.size() else 0
+
+func can_wear_item(item: Dictionary,slot: int) -> bool:
+	if look_inputs.size() < 8 or slot < 1 or slot > 6:
+		return false
+	var model := equipment_model(item)
+	var field := look_inputs[slot+1]
 	for i in range(field.item_count):
-		if field.get_item_id(i) == model and model > 0:
-			field.select(i)
-			apply_look()
-			native_inventory.feedback = look_status.text
-			native_inventory.refresh()
-			return
-	native_inventory.feedback = "Arte não encontrada nesta posição."
-	native_inventory.refresh()
+		if model > 0 and field.get_item_id(i) == model:
+			return true
+	return false
+
+func sync_equipment_appearance() -> void:
+	if look_inputs.size() < 8 or not is_instance_valid(native_inventory):
+		return
+	for slot in range(1,7):
+		var field := look_inputs[slot+1]
+		field.select(0)
+		var id := int(native_inventory.equipment.get(str(slot),0))
+		if id == 0:
+			continue
+		var item: Dictionary = native_inventory.catalog.entries[id]
+		var model := equipment_model(item)
+		for i in range(field.item_count):
+			if model > 0 and field.get_item_id(i) == model:
+				field.select(i)
+				break
+	apply_look()

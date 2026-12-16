@@ -20,8 +20,10 @@ var sorted_ids: Array = []
 var locale := {}
 var root_path := ""
 var equipment := {}
-signal equipment_requested(item: Dictionary, slot: int)
-var equip_slot: OptionButton
+var equipment_buttons: Array[Button] = []
+const SLOT_NAMES = ["Costas","Calçado","Acessório","Roupa","Chapéu","Arma"]
+var appearance_validator: Callable
+signal equipment_changed
 var feedback := ""
 const Cell = preload("res://scripts/native/inventory_cell.gd")
 func display_name(id: int) -> String:
@@ -111,25 +113,27 @@ func _ready() -> void:
 	page_label = Label.new()
 	pages.add_child(page_label)
 	filter_items()
-	equip_slot = OptionButton.new()
-	for label in ["Corpo","Escudo","Acessório","Roupa extra","Cabeça","Arma"]:
-		equip_slot.add_item(label)
-	var equipment_row := HBoxContainer.new()
-	box.add_child(equipment_row)
-	equipment_row.add_child(equip_slot)
-	var equip := Button.new()
-	equip.text = "Testar aparência do item selecionado"
-	equip.pressed.connect(func():
-		if selected >= 0 and selected < bag.stacks.size():
-			equipment_requested.emit(catalog.entries[bag.stacks[selected].id],equip_slot.selected))
-	equip.text = "Testar aparência"
-	equipment_row.add_child(equip)
+	var equipment_grid := GridContainer.new()
+	equipment_grid.columns = 3
+	box.add_child(equipment_grid)
+	for slot in range(1,7):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(100,34)
+		button.expand_icon = true
+		button.pressed.connect(equipment_click.bind(slot))
+		equipment_grid.add_child(button)
+		equipment_buttons.append(button)
+	var hint := Label.new()
+	hint.text = "Selecione um item e clique no slot correspondente. Clique sem seleção para retirar."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint)
 	var add_button := Button.new()
 	add_button.text = "Adicionar item (debug)"
 	add_button.pressed.connect(add_item)
 	outer.add_child(add_button)
 	refresh()
 func open_panel() -> void:
+	selected = -1
 	refresh()
 	var available := get_tree().root.get_visible_rect().size
 	popup_centered(Vector2i(maxi(200,mini(540,int(available.x)-24)),maxi(160,mini(470,int(available.y)-48))))
@@ -196,6 +200,12 @@ func click_cell(cell: int) -> void:
 		refresh()
 
 func refresh() -> void:
+	for slot in range(1,7):
+		var button := equipment_buttons[slot-1]
+		var id := int(equipment.get(str(slot),0))
+		button.text = SLOT_NAMES[slot-1] if id == 0 else display_name(id)
+		button.icon = null if id == 0 else item_icon(id)
+		button.tooltip_text = SLOT_NAMES[slot-1] + (" | " + display_name(id) if id != 0 else " | Vazio")
 	status.text = catalog.diagnostic + " | %d pilhas | " % bag.stacks.size() + feedback
 	for button in cells:
 		button.text = ""
@@ -222,13 +232,21 @@ func save_bag() -> bool:
 	var f := FileAccess.open(SAVE,FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(bag.stacks))
+	f.store_string(JSON.stringify({"version":2,"bag":bag.stacks,"equipment":equipment}))
 	f.close()
 	return true
 func load_bag() -> void:
 	if not FileAccess.file_exists(SAVE):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if data is Dictionary:
+		var saved = data.get("equipment",{})
+		if saved is Dictionary:
+			for key in saved:
+				var id := int(saved[key])
+				if int(key) in range(1,7) and catalog.entries.has(id) and int(catalog.entries[id].slot) == int(key):
+					equipment[str(key)] = id
+		data = data.get("bag",[])
 	if not data is Array:
 		return
 	for s in data:
@@ -242,3 +260,46 @@ func load_bag() -> void:
 		var quantity := int(s.get("quantity",0))
 		if quantity > 0 and quantity <= 99 and bag.fits(cell,item.width,item.height):
 			bag.stacks.append({"id":id,"cell":cell,"w":item.width,"h":item.height,"quantity":quantity})
+
+func equipment_click(slot: int) -> void:
+	var key := str(slot)
+	var previous := int(equipment.get(key,0))
+	var old_bag := bag.stacks.duplicate(true)
+	var old_equipment := equipment.duplicate()
+	if selected >= 0 and selected < bag.stacks.size():
+		var stack := bag.stacks[selected]
+		var id := int(stack.id)
+		var item: Dictionary = catalog.entries[id]
+		if int(item.slot) != slot:
+			feedback = "Item incompatível com este slot."
+			refresh()
+			return
+		if not appearance_validator.is_valid() or not appearance_validator.call(item,slot):
+			feedback = "Arte incompatível com o corpo atual."
+			refresh()
+			return
+		stack.quantity -= 1
+		if stack.quantity == 0:
+			bag.stacks.remove_at(selected)
+		equipment[key] = id
+	else:
+		if previous == 0:
+			return
+		equipment.erase(key)
+	if previous != 0:
+		var item: Dictionary = catalog.entries[previous]
+		if not bag.add(previous,item.width,item.height):
+			bag.stacks.assign(old_bag)
+			equipment = old_equipment
+			feedback = "Sem espaço no inventário."
+			refresh()
+			return
+	if not save_bag():
+		bag.stacks.assign(old_bag)
+		equipment = old_equipment
+		feedback = "Falha ao salvar."
+	else:
+		feedback = "Equipamento atualizado."
+		equipment_changed.emit()
+	selected = -1
+	refresh()

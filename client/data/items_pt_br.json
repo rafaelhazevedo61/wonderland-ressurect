@@ -1,1 +1,286 @@
-{}
+{
+  "10000": {
+    "name": "Interrogação (não liberado)",
+    "description": "Interrogação."
+  },
+  "10001": {
+    "name": "Interrogação 2 (não liberado)",
+    "description": "Desconhecido."
+  },
+  "10002": {
+    "name": "Prato",
+    "description": "Prato utilizado para servir alimentos."
+  },
+  "10003": {
+    "name": "Violino",
+    "description": "Instrumento clássico ocidental, leve e de som melodioso."
+  },
+  "10004": {
+    "name": "Seringa",
+    "description": "Contém medicamento que pode ser injetado para tratar pacientes."
+  },
+  "10031": {
+    "name": "Faca de cobre",
+    "description": "Faca fabricadoa com cobre."
+  },
+  "10032": {
+    "name": "Faca de bronze",
+    "description": "Faca fabricadoa com bronze."
+  },
+  "10033": {
+    "name": "Faca de ferro",
+    "description": "Faca fabricadoa com ferro."
+  },
+  "10034": {
+    "name": "Faca de hematita",
+    "description": "Faca fabricadoa com hematita."
+  },
+  "10035": {
+    "name": "Faca de aço",
+    "description": "Faca fabricadoa com aço."
+  },
+  "10036": {
+    "name": "Lâmina longa de cobre",
+    "description": "Lâmina longa fabricadoa com cobre."
+  },
+  "10037": {
+    "name": "Lâmina longa de bronze",
+    "description": "Lâmina longa fabricadoa com bronze."
+  },
+  "10038": {
+    "name": "Lâmina longa de ferro",
+    "description": "Lâmina longa fabricadoa com ferro."
+  },
+  "10039": {
+    "name": "Lâmina longa de hematita",
+    "description": "Lâmina longa fabricadoa com hematita."
+  },
+  "10040": {
+    "name": "Lâmina longa de aço",
+    "description": "Lâmina longa fabricadoa com aço."
+  },
+  "10041": {
+    "name": "Sabre militar de cobre",
+    "description": "Sabre militar fabricado com cobre."
+  },
+  "10042": {
+    "name": "Sabre militar de bronze",
+    "description": "Sabre militar fabricado com bronze."
+  },
+  "10043": {
+    "name": "Sabre militar de ferro",
+    "description": "Sabre militar fabricado com ferro."
+  },
+  "10044": {
+    "name": "Sabre militar de hematita",
+    "description": "Sabre militar fabricado com hematita."
+  },
+  "10045": {
+    "name": "Sabre militar de aço",
+    "description": "Sabre militar fabricado com aço."
+  },
+  "10046": {
+    "name": "Lâmina do vento",
+    "description": "Lâmina leve que parece cortar o ar ao ser brandida."
+  },
+  "10047": {
+    "name": "Faca de cristal",
+    "description": "Faca feita de minério de cristal."
+  },
+  "10048": {
+    "name": "Lâmina crescente",
+    "description": "Lâmina especialmente destinada ao combate contra cavalaria."
+  },
+  "10049": {
+    "name": "Lâmina curva de aço",
+    "description": "Lâmina de aço curvada como a lua."
+  },
+  "10050": {
+    "name": "Cimitarra árabe",
+    "description": "Lâmina curva originária da Arábia, de grande poder destrutivo."
+  },
+  "10051": {
+    "name": "Lâmina curva pirata",
+    "description": "Lâmina curva utilizada por piratas."
+  },
+  "10052": {
+    "name": "Katana primordial",
+    "description": "Lâmina oriental própria para golpes cortantes."
+  },
+  "10053": {
+    "name": "Lâmina da lua azul",
+    "description": "Lâmina oriental de qualidade excepcional e fio extremamente afiado."
+  },
+  "10054": {
+    "name": "Lâmina demoníaca Yaksha",
+    "description": "Arma invisível utilizada pelos Yaksha em assassinatos."
+  },
+  "10055": {
+    "name": "Lâmina do unicórnio",
+    "description": "Forjada a partir do chifre de um unicórnio, possui poder sagrado."
+  },
+  "10056": {
+    "name": "Lâmina venenosa do dragão maligno",
+    "description": "Criada pelos descendentes do dragão maligno com suas presas venenosas após sua derrota."
+  },
+  "10057": {
+    "name": "Violeta celeste",
+    "description": "Lâmina secreta que surge quando o céu brilha em violeta, antes de uma chuva de sangue."
+  },
+  "10058": {
+    "name": "Lua vermelha",
+    "description": "Lâmina desperta de brilho vermelho que ressoa com a lua de sangue."
+  },
+  "10059": {
+    "name": "Lâmina divina de Eir (não liberado)",
+    "description": "Arma da divindade da medicina Eir, com efeito misterioso."
+  },
+  "10060": {
+    "name": "Lâmina demoníaca de Brat (não liberado)",
+    "description": "Grande lâmina criada dos ossos do dragão demoníaco Brat, capaz de afastar poderes sagrados."
+  },
+  "10061": {
+    "name": "Lâmina dos deuses (não liberado)",
+    "description": "Arma dos deuses antigos cujo poder divino aumenta com o passar dos anos."
+  },
+  "10062": {
+    "name": "Faca danificada",
+    "description": "Faca quebrada pelo uso excessivo."
+  },
+  "10063": {
+    "name": "Cimitarra de Roca",
+    "description": "Arma habitual de Roca, em forma de lua crescente."
+  },
+  "10064": {
+    "name": "Cortadora de demônios",
+    "description": "Lâmina japonesa extremamente afiada utilizada por Sano."
+  },
+  "10065": {
+    "name": "Faca de ferro frio",
+    "description": "Faca de ferro de alta pureza, forjada a baixa temperatura, à qual o sangue não adere."
+  },
+  "10066": {
+    "name": "Cimitarra indiana",
+    "description": "Lâmina curva indiana que aproveita o fluxo de ar para alcançar maior velocidade."
+  },
+  "10067": {
+    "name": "Katana",
+    "description": "Arma tradicional dos samurais orientais e símbolo de sua posição."
+  },
+  "10068": {
+    "name": "Faca de aço da sobrevivência",
+    "description": "Pequena lâmina poderosa de aço que estimula ataques violentos."
+  },
+  "10069": {
+    "name": "Lâmina do conjunto assassino",
+    "description": "Arma favorita dos assassinos. Conjunto completo: dobra os valores de incrustação."
+  },
+  "10070": {
+    "name": "Katana de aço da alma samurai",
+    "description": "Katana quase perfeita, sempre levemente morna. Dizem que corta cabelos e pedras."
+  },
+  "10071": {
+    "name": "Lâminas duplas do dragão azul (não liberado)",
+    "description": "Par de lâminas azuis em forma de dragão."
+  },
+  "10072": {
+    "name": "Lâminas duplas da lua marítima (não liberado)",
+    "description": "Par de lâminas semelhantes à lua refletida no mar."
+  },
+  "10073": {
+    "name": "Lâmina ninja",
+    "description": "Arma tradicional dos samurais orientais e símbolo de sua posição."
+  },
+  "10074": {
+    "name": "Lâmina do conjunto de vento",
+    "description": "Conjunto completo: chance de aumentar o dano contra inimigos de terra; dano contra inimigos de fogo reduzido à metade."
+  },
+  "10075": {
+    "name": "Chuva de primavera",
+    "description": "Katana exclusiva de Hayate."
+  },
+  "10076": {
+    "name": "Lâmina do lótus vermelho",
+    "description": "Sabre militar vermelho-escuro feito de minério de cobre."
+  },
+  "10077": {
+    "name": "Cimitarra do corte devastador",
+    "description": "Arma exclusiva de Roca após o renascimento."
+  },
+  "10078": {
+    "name": "Guandao crescente",
+    "description": "Guandao em forma de meia-lua, forjado com madeira e aço."
+  },
+  "10079": {
+    "name": "Lâmina de osso animal de Eir",
+    "description": "Arma da divindade da medicina Eir, com excelentes efeitos de ataque e defesa."
+  },
+  "10080": {
+    "name": "Guandao corta-céu",
+    "description": "Dizem que pode cortar o céu. Aumenta o poder de ataque."
+  },
+  "10081": {
+    "name": "Muramasa",
+    "description": "Arma exclusiva de Hayate após o renascimento."
+  },
+  "10082": {
+    "name": "Guandao azul-gelo",
+    "description": "Guandao elegante de lâmina azul-clara."
+  },
+  "10083": {
+    "name": "Lâmina da chama escarlate",
+    "description": "Grande lâmina vermelha feita de hematita."
+  },
+  "10084": {
+    "name": "Foice do silêncio mortal",
+    "description": "Foice de lâmina branca como neve, adornada com um crânio."
+  },
+  "10085": {
+    "name": "Foice matadora de deuses",
+    "description": "Segundo a lenda, pode eliminar todas as divindades. Possui ataque e defesa muito elevados."
+  },
+  "10086": {
+    "name": "Guandao da lua sombria",
+    "description": "Guandao crescente de lâmina negra."
+  },
+  "10087": {
+    "name": "Foice da chama escarlate",
+    "description": "Foice de lâmina vermelha que aumenta ataque e defesa quando equipada."
+  },
+  "10088": {
+    "name": "Lâmina matadora de dragões",
+    "description": "Arma forjada com metal especial pelo emissário matador de dragões Dala, de enorme poder de ataque."
+  },
+  "10089": {
+    "name": "Guandao da chama radiante",
+    "description": "Guandao crescente com lâmina da cor das chamas."
+  },
+  "10090": {
+    "name": "Foice da sombra demoníaca",
+    "description": "Foice crescente de lâmina negra."
+  },
+  "10091": {
+    "name": "Lâmina de guerra sanguinária",
+    "description": "Equipamento exclusivo superaprimorado de Jiusinuo, impossível de reparar."
+  },
+  "10092": {
+    "name": "Lâmina do dragão dourado",
+    "description": "Grande lâmina de brilho dourado, semelhante a um dragão, com excelente poder de ataque."
+  },
+  "10093": {
+    "name": "Cimitarra imperial de prata",
+    "description": "Arma exclusiva de Roca imperial."
+  },
+  "10094": {
+    "name": "Cimitarra imperial de mithril",
+    "description": "Arma exclusiva de Roca imperial após o renascimento."
+  },
+  "10095": {
+    "name": "Cimitarra dourada",
+    "description": "Arma exclusiva de Roca, feita de ouro."
+  },
+  "10100": {
+    "name": "Onikiri",
+    "description": "Lâminas duplas forjadas por um mestre. Dizem que cortam até demônios. Chance de crítico de 46%."
+  }
+}

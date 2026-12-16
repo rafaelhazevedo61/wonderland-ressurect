@@ -48,6 +48,8 @@ var quest_status: Label
 var quest_next := 0
 const BattlePanel = preload("res://scripts/native/battle_panel.gd")
 var battle_panel: Window
+const NativeBattle = preload("res://scripts/native/native_battle_scene.gd")
+var native_battle: Window
 const NativeInventory = preload("res://scripts/native/native_inventory_panel.gd")
 var native_inventory: Window
 var dialogue_preview: CheckButton
@@ -140,6 +142,10 @@ func build_hud() -> void:
 	battle_panel = BattlePanel.new()
 	battle_panel.visible = false
 	add_child(battle_panel)
+	native_battle = NativeBattle.new()
+	native_battle.visible = false
+	native_battle.configure(audio_root)
+	add_child(native_battle)
 	var inventory_button := Button.new()
 	inventory_button.text = "Inventário e equipamentos"
 	box.add_child(inventory_button)
@@ -156,9 +162,9 @@ func build_hud() -> void:
 	box.add_child(prototype_button)
 	prototype_button.pressed.connect(battle_panel.open_panel.bind(false))
 	var battle_button := Button.new()
-	battle_button.text = "Batalha de teste"
+	battle_button.text = "Batalha nativa (prévia)"
 	box.add_child(battle_button)
-	battle_button.pressed.connect(battle_panel.open_panel.bind(true))
+	battle_button.pressed.connect(open_native_battle)
 	event_debug = CheckButton.new()
 	event_debug.text = "Mostrar portais"
 	box.add_child(event_debug)
@@ -347,7 +353,7 @@ func walkable(p: Vector2) -> bool:
 func _physics_process(delta: float) -> void:
 	if not ready_map:
 		return
-	if dialogue.visible or quest_choice.visible or battle_panel.visible or native_inventory.visible:
+	if dialogue.visible or quest_choice.visible or battle_panel.visible or native_battle.visible or native_inventory.visible:
 		update_character_animation(false)
 		return
 	if search.has_focus() or picker.get_popup().visible or get_viewport().gui_get_focus_owner() is LineEdit or not get_window().has_focus():
@@ -577,7 +583,7 @@ func check_portals() -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not ready_map or battle_panel.visible or native_inventory.visible or not event is InputEventMouseButton:
+	if not ready_map or battle_panel.visible or native_battle.visible or native_inventory.visible or not event is InputEventMouseButton:
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
 		return
@@ -701,3 +707,13 @@ func sync_equipment_appearance() -> void:
 				field.select(i)
 				break
 	apply_look()
+
+func open_native_battle() -> void:
+	if not ready_map:
+		return
+	var frames: SpriteFrames = character.sprite_frames if is_instance_valid(character) else native_frames
+	var record: Dictionary = npc_catalog.entries.get(17162,{})
+	var enemy: SpriteFrames = null
+	if not record.is_empty():
+		enemy = character_catalog.build_npc(int(record.image),int(record.unknown_byte8)==1,int(record.image_enlarge))
+	native_battle.open_battle(int(map.get("battle_bg",0)),pics,frames,enemy,"Macaquinho (teste)")

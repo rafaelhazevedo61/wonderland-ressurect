@@ -669,6 +669,8 @@ func open_starter_quest() -> void:
 	quest_choice.ok_button_text = "Aceitar" if quest_next == 1 else "Concluir"
 	quest_choice.popup_centered(Vector2i(480,220))
 
+const NATIVE_SLOT_FIELDS := [0,6,2,7,4,3,5]
+
 func equipment_model(item: Dictionary) -> int:
 	var index := int(selected_model(0)/1000)-2
 	return int(item.art[index]) if index >= 0 and index < item.art.size() else 0
@@ -677,7 +679,7 @@ func can_wear_item(item: Dictionary,slot: int) -> bool:
 	if look_inputs.size() < 8 or slot < 1 or slot > 6:
 		return false
 	var model := equipment_model(item)
-	var field := look_inputs[slot+1]
+	var field := look_inputs[NATIVE_SLOT_FIELDS[slot]]
 	for i in range(field.item_count):
 		if model > 0 and field.get_item_id(i) == model:
 			return true
@@ -687,7 +689,7 @@ func sync_equipment_appearance() -> void:
 	if look_inputs.size() < 8 or not is_instance_valid(native_inventory):
 		return
 	for slot in range(1,7):
-		var field := look_inputs[slot+1]
+		var field := look_inputs[NATIVE_SLOT_FIELDS[slot]]
 		field.select(0)
 		var id := int(native_inventory.equipment.get(str(slot),0))
 		if id == 0:

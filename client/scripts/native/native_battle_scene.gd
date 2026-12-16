@@ -106,9 +106,9 @@ func open_battle(bg: int,pictures,player: SpriteFrames,enemy: SpriteFrames,enemy
 		marker.color = Color(1,1,1,0.25)
 		marker.position = pos
 		markers.add_child(marker)
-	fighter(LEFT[5],player,"idle_right","Jogador")
-	fighter(RIGHT[1],enemy,"idle_left",enemy_name)
-	build_wheel(LEFT[5]+Vector2(110,-35))
+	fighter(LEFT[5],player,"battle_idle_right","Jogador")
+	fighter(RIGHT[1],enemy,"battle_idle_left",enemy_name)
+	build_wheel(LEFT[5]+Vector2(-6,-35))
 	hud.text = "Jogador   HP 100/100   SP 100/100"
 	status.text = "Cenário %d | %d camadas | HP/SP demonstrativos" % [id,loaded]
 	var available := get_tree().root.get_visible_rect().size
@@ -120,8 +120,10 @@ func fighter(pos: Vector2,frames: SpriteFrames,pose: String,caption: String) -> 
 		sprite = AnimatedSprite2D.new()
 		sprite.sprite_frames = frames
 		canvas.add_child(sprite)
-		if frames.has_animation(pose):
+		if frames.has_animation(pose) and frames.get_frame_count(pose) > 0:
 			sprite.play(pose)
+		elif frames.has_animation(pose.replace("battle_","")):
+			sprite.play(pose.replace("battle_",""))
 		elif not frames.get_animation_names().is_empty():
 			sprite.play(frames.get_animation_names()[0])
 	var info := Node2D.new()
@@ -207,7 +209,7 @@ func build_wheel(pos: Vector2) -> void:
 			fallback.text = String(actions[i]).left(3)
 			button = fallback
 		button.position = offsets[i]
-		button.size = Vector2(42,42)
+		button.size = Vector2(32,32)
 		button.tooltip_text = actions[i]
 		wheel.add_child(button)
 		button.pressed.connect(command.bind(actions[i]))

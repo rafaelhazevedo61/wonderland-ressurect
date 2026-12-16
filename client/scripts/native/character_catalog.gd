@@ -148,22 +148,26 @@ func build(body: int, head: int, equipment: Array[int]) -> SpriteFrames:
 		return null
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	for group in range(16):
+	for group in range(18):
 		var keys: Array = []
 		for key in base:
 			if key.x == group:
 				keys.append(key)
 		keys.sort_custom(func(a: Vector2i,b: Vector2i): return a.y < b.y)
 		if keys.is_empty():
+			if group >= 16:
+				continue
 			diagnostic = "Corpo sem grupo %d" % group
 			return null
-		var name: String = ("walk_" if group < 8 else "idle_") + String(DIRS[group % 8])
+		var name: String = ("battle_idle_right" if group == 17 else "battle_idle_left") if group >= 16 else ("walk_" if group < 8 else "idle_") + String(DIRS[group % 8])
 		frames.add_animation(name)
 		frames.set_animation_speed(name,10.0 if group < 8 else 4.35)
-		frames.set_animation_loop(name,group < 8)
+		frames.set_animation_loop(name,group < 8 or group >= 16)
 		for key in keys:
 			var canvas := Image.create_empty(extent.x*2,extent.y*2,false,Image.FORMAT_RGBA8)
 			if base[key][0].get_used_rect().size == Vector2i.ZERO:
+				if group >= 16:
+					continue
 				diagnostic = "Corpo transparente no grupo %d fase %d" % [key.x,key.y]
 				return null
 			for layer in layers:
@@ -184,20 +188,20 @@ func build_npc(id: int, big: bool = false, enlarge: bool = false) -> SpriteFrame
 	for group in range(16):
 		var keys: Array = []
 		for offset in [0,1,-1,2,-2,3,-3,4]:
-			var candidate := (0 if group < 8 else 8)+posmod(group+offset,8)
+			var candidate := group if group >= 16 else (0 if group < 8 else 8)+posmod(group+offset,8)
 			for key in base:
 				if key.x == candidate:
 					keys.append(key)
 			if not keys.is_empty():
 				break
-		if keys.is_empty():
+		if keys.is_empty() and group < 16:
 			for key in base:
 				if key.x == posmod(group+8,16):
 					keys.append(key)
 		if keys.is_empty():
 			continue
 		keys.sort_custom(func(a: Vector2i,b: Vector2i): return a.y < b.y)
-		var name: String = ("walk_" if group < 8 else "idle_")+String(DIRS[group%8])
+		var name: String = ("battle_idle_right" if group == 17 else "battle_idle_left") if group >= 16 else ("walk_" if group < 8 else "idle_")+String(DIRS[group%8])
 		frames.add_animation(name)
 		frames.set_animation_speed(name,10.0 if group < 8 else 4.35)
 		frames.set_animation_loop(name,true)

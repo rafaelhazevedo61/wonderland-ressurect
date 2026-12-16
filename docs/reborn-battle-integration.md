@@ -1,0 +1,7 @@
+# Integração local da batalha Reborn
+
+O ZIP recuperado não contém licença identificada. Não redistribuímos seus módulos no GitHub público; o importador usa a cópia local do usuário, mediante autorização de uso. A cena battle/battle.tscn e seus scripts originais são executados em projeto isolado para preservar res://, classes globais e autoloads Config, Assets e Audio. O laboratório usa GameState original e ações locais sem conexão ao servidor. Não é ainda uma integração no mesmo SceneTree. O protótipo anterior permanece disponível.
+
+Na raiz do repositório, execute `python tools/prepare_reborn_battle.py gdre_export.zip`. O destino padrão é tools/output/reborn_battle_lab. Abra o projeto WR e clique Batalha Reborn (laboratório local). Alternativamente execute Godot com `--path tools/output/reborn_battle_lab -- <GameData> 50 1 0`. Não faça commit da pasta gerada. Se a pasta existir, use outro destino ou remova a cópia gerada após verificar seu conteúdo.
+
+O adaptador envia dados de teste e registra comandos; Fugir encerra a cena, demais comandos apenas reiniciam a rodada. Não implementa dano, itens, captura, rede ou recompensas. Escape encerra o laboratório. Equipamentos atuais são enviados por IDs. Verificar importação do Godot 4.7, dependências recuperadas, postura, roda, HUD e retorno. Nenhum teste runtime executado; arquivos recuperados podem ter erros de decompilação. Não usar o login original.

@@ -11,19 +11,58 @@ var selected := -1
 var status: Label
 var picker: OptionButton
 var details: Label
+var query: LineEdit
+var category: OptionButton
+var page_label: Label
+var page := 0
+var matches: Array = []
+var sorted_ids: Array = []
+var locale := {}
+var root_path := ""
+var equipment := {}
+signal equipment_requested(item: Dictionary, slot: int)
+var equip_slot: OptionButton
+var feedback := ""
+const Cell = preload("res://scripts/native/inventory_cell.gd")
+func display_name(id: int) -> String:
+	var item: Dictionary = catalog.entries[id]
+	var translated := String(locale.get(str(id),{}).get("name",""))
+	return translated if not translated.is_empty() else String(item.name)
+func display_description(id: int) -> String:
+	var translated := String(locale.get(str(id),{}).get("description",""))
+	return translated if not translated.is_empty() else String(catalog.entries[id].description)
+func item_icon(id: int) -> Texture2D:
+	return icons.texture("%d.bmp" % catalog.entries[id].icon)
+
 func configure(root: String) -> void:
+	root_path = root
+	var translated = JSON.parse_string(FileAccess.get_file_as_string("res://data/items_pt_br.json"))
+	if translated is Dictionary:
+		locale = translated
 	catalog.load_table(root.path_join("data/Item.dat"))
+	sorted_ids = catalog.entries.keys()
+	sorted_ids.sort()
 	icons.load_folder(root.path_join("pic"))
 	load_bag()
 func _ready() -> void:
 	title = "Inventário nativo"
-	size = Vector2i(530,460)
+	size = Vector2i(650,600)
 	transient = true
 	exclusive = true
 	close_requested.connect(hide)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(box)
+	var skin_path := root_path.path_join("menu/Skins/white/Form_RoleStatus_1.bmp")
+	if FileAccess.file_exists(skin_path):
+		var image := Image.load_from_file(skin_path)
+		if image != null and not image.is_empty():
+			var skin := TextureRect.new()
+			skin.texture = ImageTexture.create_from_image(image)
+			skin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			skin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			skin.custom_minimum_size.y = 90
+			box.add_child(skin)
 	status = Label.new()
 	box.add_child(status)
 	var row := HBoxContainer.new()
@@ -32,7 +71,9 @@ func _ready() -> void:
 	grid.columns = 5
 	row.add_child(grid)
 	for i in range(50):
-		var button := Button.new()
+		var button := Cell.new()
+		button.panel = self
+		button.cell = i
 		button.custom_minimum_size = Vector2(34,34)
 		button.expand_icon = true
 		button.pressed.connect(click_cell.bind(i))
@@ -44,10 +85,44 @@ func _ready() -> void:
 	row.add_child(details)
 	picker = OptionButton.new()
 	box.add_child(picker)
-	var ids := catalog.entries.keys()
-	ids.sort()
-	for id in ids:
-		picker.add_item("%d — %s" % [id,catalog.entries[id].name],id)
+	var filters := HBoxContainer.new()
+	box.add_child(filters)
+	query = LineEdit.new()
+	query.placeholder_text = "Buscar nome ou ID"
+	query.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filters.add_child(query)
+	category = OptionButton.new()
+	category.add_item("Todos os tipos",-1)
+	var types := {}
+	for id in sorted_ids:
+		types[int(catalog.entries[id].type)] = true
+	var type_ids := types.keys()
+	type_ids.sort()
+	for type_id in type_ids:
+		category.add_item("Tipo %d" % type_id,type_id)
+	filters.add_child(category)
+	query.text_changed.connect(func(_value: String): filter_items())
+	category.item_selected.connect(func(_index: int): filter_items())
+	var pages := HBoxContainer.new()
+	box.add_child(pages)
+	for delta in [-1,1]:
+		var nav := Button.new()
+		nav.text = "Anterior" if delta < 0 else "Próxima"
+		nav.pressed.connect(change_page.bind(delta))
+		pages.add_child(nav)
+	page_label = Label.new()
+	pages.add_child(page_label)
+	filter_items()
+	equip_slot = OptionButton.new()
+	for label in ["Corpo","Escudo","Acessório","Roupa extra","Cabeça","Arma"]:
+		equip_slot.add_item(label)
+	box.add_child(equip_slot)
+	var equip := Button.new()
+	equip.text = "Testar aparência do item selecionado"
+	equip.pressed.connect(func():
+		if selected >= 0 and selected < bag.stacks.size():
+			equipment_requested.emit(catalog.entries[bag.stacks[selected].id],equip_slot.selected))
+	box.add_child(equip)
 	var add_button := Button.new()
 	add_button.text = "Adicionar item (debug)"
 	add_button.pressed.connect(add_item)
@@ -66,21 +141,60 @@ func add_item() -> void:
 		if not save_bag():
 			bag.stacks.assign(old)
 	refresh()
-func click_cell(cell: int) -> void:
+func filter_items() -> void:
+	matches.clear()
+	var term := query.text.strip_edges().to_lower()
+	var kind := category.get_selected_id()
+	for id in sorted_ids:
+		var item: Dictionary = catalog.entries[id]
+		if kind != -1 and item.type != kind:
+			continue
+		if term.is_empty() or str(id).contains(term) or display_name(id).to_lower().contains(term) or String(item.name).to_lower().contains(term):
+			matches.append(id)
+	page = 0
+	render_page()
+func change_page(delta: int) -> void:
+	page = clampi(page+delta,0,maxi(0,ceili(matches.size()/50.0)-1))
+	render_page()
+func render_page() -> void:
+	picker.clear()
+	for i in range(page*50,mini(matches.size(),page*50+50)):
+		var id: int = matches[i]
+		var tex := item_icon(id)
+		var label := "%d — %s" % [id,display_name(id)]
+		if tex != null:
+			picker.add_icon_item(tex,label,id)
+		else:
+			picker.add_item(label,id)
+	page_label.text = "%d itens | Página %d/%d" % [matches.size(),page+1,maxi(1,ceili(matches.size()/50.0))]
+func stack_at(cell: int) -> int:
 	for i in range(bag.stacks.size()):
 		var s := bag.stacks[i]
 		if Rect2i(int(s.cell)%5,int(int(s.cell)/5),s.w,s.h).has_point(Vector2i(cell%5,int(cell/5))):
-			selected = i
-			refresh()
-			return
-	if selected >= 0:
-		var old := bag.stacks.duplicate(true)
-		if bag.move(selected,cell) and not save_bag():
+			return i
+	return -1
+func move_stack(index: int,cell: int) -> void:
+	var old := bag.stacks.duplicate(true)
+	if bag.move(index,cell):
+		if not save_bag():
 			bag.stacks.assign(old)
-		selected = -1
+			feedback = "Falha ao salvar."
+		else:
+			feedback = "Item movido."
+	else:
+		feedback = "Destino inválido."
+	selected = -1
 	refresh()
+func click_cell(cell: int) -> void:
+	var hit := stack_at(cell)
+	if selected >= 0 and (hit == -1 or hit == selected):
+		move_stack(selected,cell)
+	else:
+		selected = hit
+		refresh()
+
 func refresh() -> void:
-	status.text = catalog.diagnostic + " | %d pilhas" % bag.stacks.size()
+	status.text = catalog.diagnostic + " | %d pilhas | " % bag.stacks.size() + feedback
 	for button in cells:
 		button.text = ""
 		button.icon = null
@@ -93,7 +207,7 @@ func refresh() -> void:
 			for x in range(s.w):
 				var button := cells[s.cell+y*5+x]
 				button.modulate = Color.LIGHT_BLUE if selected == i else Color.BEIGE
-				button.tooltip_text = "%s | ID %d | Nível %d" % [item.name,s.id,item.level]
+				button.tooltip_text = "%s | ID %d | Nível %d" % [display_name(s.id),s.id,item.level]
 		var anchor := cells[s.cell]
 		anchor.icon = icons.texture("%d.bmp" % item.icon)
 		anchor.text = str(s.quantity) if anchor.icon != null else str(s.id)
@@ -101,7 +215,7 @@ func refresh() -> void:
 	if selected >= 0 and selected < bag.stacks.size():
 		var s := bag.stacks[selected]
 		var item: Dictionary = catalog.entries[s.id]
-		details.text = "%s\nID: %d\nNível: %d\nQuantidade: %d\nDimensões: %dx%d\n%s" % [item.name,s.id,item.level,s.quantity,s.w,s.h,item.description]
+		details.text = "%s\nID: %d\nNível: %d\nQuantidade: %d\nDimensões: %dx%d\n%s" % [display_name(s.id),s.id,item.level,s.quantity,s.w,s.h,display_description(s.id)]
 func save_bag() -> bool:
 	var f := FileAccess.open(SAVE,FileAccess.WRITE)
 	if f == null:

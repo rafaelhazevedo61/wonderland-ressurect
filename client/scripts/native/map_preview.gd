@@ -147,6 +147,7 @@ func build_hud() -> void:
 	native_inventory.visible = false
 	native_inventory.configure(audio_root)
 	add_child(native_inventory)
+	native_inventory.equipment_requested.connect(preview_item_equipment)
 	inventory_button.pressed.connect(native_inventory.open_panel)
 	var prototype_button := Button.new()
 	prototype_button.text = "Equipamentos de teste (legado)"
@@ -665,3 +666,22 @@ func open_starter_quest() -> void:
 	quest_choice.dialog_text = "Você quer ajudar o macaquinho e fazer companhia a ele?" if quest_next == 1 else "O macaquinho está feliz com sua ajuda. Concluir missão e receber 100 bits?"
 	quest_choice.ok_button_text = "Aceitar" if quest_next == 1 else "Concluir"
 	quest_choice.popup_centered(Vector2i(480,220))
+
+func preview_item_equipment(item: Dictionary,slot: int) -> void:
+	var body := selected_model(0)
+	var index := int(body/1000)-2
+	if index < 0 or index >= item.art.size() or slot < 0 or slot >= 6:
+		native_inventory.feedback = "Corpo ou posição incompatível."
+		native_inventory.refresh()
+		return
+	var model := int(item.art[index])
+	var field := look_inputs[slot+2]
+	for i in range(field.item_count):
+		if field.get_item_id(i) == model and model > 0:
+			field.select(i)
+			apply_look()
+			native_inventory.feedback = look_status.text
+			native_inventory.refresh()
+			return
+	native_inventory.feedback = "Arte não encontrada nesta posição."
+	native_inventory.refresh()

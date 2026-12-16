@@ -46,23 +46,19 @@ func configure(root: String) -> void:
 	load_bag()
 func _ready() -> void:
 	title = "Inventário nativo"
-	size = Vector2i(650,600)
+	size = Vector2i(540,470)
 	transient = true
 	exclusive = true
 	close_requested.connect(hide)
+	var outer := VBoxContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(outer)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
 	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(box)
-	var skin_path := root_path.path_join("menu/Skins/white/Form_RoleStatus_1.bmp")
-	if FileAccess.file_exists(skin_path):
-		var image := Image.load_from_file(skin_path)
-		if image != null and not image.is_empty():
-			var skin := TextureRect.new()
-			skin.texture = ImageTexture.create_from_image(image)
-			skin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			skin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			skin.custom_minimum_size.y = 90
-			box.add_child(skin)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	status = Label.new()
 	box.add_child(status)
 	var row := HBoxContainer.new()
@@ -74,16 +70,18 @@ func _ready() -> void:
 		var button := Cell.new()
 		button.panel = self
 		button.cell = i
-		button.custom_minimum_size = Vector2(34,34)
+		button.custom_minimum_size = Vector2(27,27)
 		button.expand_icon = true
 		button.pressed.connect(click_cell.bind(i))
 		grid.add_child(button)
 		cells.append(button)
 	details = Label.new()
-	details.custom_minimum_size.x = 280
+	details.custom_minimum_size.x = 160
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(details)
 	picker = OptionButton.new()
+	picker.fit_to_longest_item = false
 	box.add_child(picker)
 	var filters := HBoxContainer.new()
 	box.add_child(filters)
@@ -116,21 +114,25 @@ func _ready() -> void:
 	equip_slot = OptionButton.new()
 	for label in ["Corpo","Escudo","Acessório","Roupa extra","Cabeça","Arma"]:
 		equip_slot.add_item(label)
-	box.add_child(equip_slot)
+	var equipment_row := HBoxContainer.new()
+	box.add_child(equipment_row)
+	equipment_row.add_child(equip_slot)
 	var equip := Button.new()
 	equip.text = "Testar aparência do item selecionado"
 	equip.pressed.connect(func():
 		if selected >= 0 and selected < bag.stacks.size():
 			equipment_requested.emit(catalog.entries[bag.stacks[selected].id],equip_slot.selected))
-	box.add_child(equip)
+	equip.text = "Testar aparência"
+	equipment_row.add_child(equip)
 	var add_button := Button.new()
 	add_button.text = "Adicionar item (debug)"
 	add_button.pressed.connect(add_item)
-	box.add_child(add_button)
+	outer.add_child(add_button)
 	refresh()
 func open_panel() -> void:
 	refresh()
-	popup_centered()
+	var available := get_tree().root.get_visible_rect().size
+	popup_centered(Vector2i(maxi(200,mini(540,int(available.x)-24)),maxi(160,mini(470,int(available.y)-48))))
 func add_item() -> void:
 	if picker.selected < 0:
 		return

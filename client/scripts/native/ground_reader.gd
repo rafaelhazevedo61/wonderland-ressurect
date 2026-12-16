@@ -46,4 +46,5 @@ func decode(data: PackedByteArray) -> Dictionary:
 	for i in range(count):
 		objects.append({"wem_id": data.decode_u32(p), "x": data.decode_s16(p+4), "y": data.decode_s16(p+6)})
 		p += 8
-	return {"width": width, "height": height, "cols": cols, "rows": rows, "cells": cells.hex_encode(), "backgrounds": backgrounds, "aux": aux, "objects": objects, "remaining_bytes": data.size()-p}
+	var battle_bg := int(data[p+1]) if p+3 <= data.size() else 0
+	return {"battle_bg": battle_bg, "width": width, "height": height, "cols": cols, "rows": rows, "cells": cells.hex_encode(), "backgrounds": backgrounds, "aux": aux, "objects": objects, "remaining_bytes": data.size()-p}

@@ -34,6 +34,6 @@ func parse(d: PackedByteArray) -> bool:
 		if width < 1 or width > 5 or height < 1 or height > 10:
 			width = 1
 			height = 1
-		entries[id] = {"name":reverse_text(d,o+1,n),"type":b(d,o+15),"icon":w(d,o+18),"art":[w(d,o+22),w(d,o+24),w(d,o+26),w(d,o+28)],"attributes":[[w(d,o+30),sv(d,o+36)],[w(d,o+32),sv(d,o+40)]],"level":b(d,o+113),"slot":b(d,o+46),"equip_type":b(d,o+122),"description":reverse_text(d,o+147,mini(int(d[o+146]),254)),"width":width,"height":height}
+		entries[id] = {"name":reverse_text(d,o+15-n,n),"type":b(d,o+15),"icon":w(d,o+18),"art":[w(d,o+22),w(d,o+24),w(d,o+26),w(d,o+28)],"attributes":[[w(d,o+30),sv(d,o+36)],[w(d,o+32),sv(d,o+40)]],"level":b(d,o+113),"slot":b(d,o+46),"equip_type":b(d,o+122),"description":reverse_text(d,o+401-mini(int(d[o+146]),254),mini(int(d[o+146]),254)),"width":width,"height":height}
 	diagnostic = "%d itens indexados" % entries.size()
 	return not entries.is_empty()

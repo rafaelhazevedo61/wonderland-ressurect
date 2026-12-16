@@ -21,7 +21,7 @@ var locale := {}
 var root_path := ""
 var equipment := {}
 var equipment_buttons: Array[Button] = []
-const SLOT_NAMES = ["Costas","Calçado","Acessório","Roupa","Chapéu","Arma"]
+const SLOT_NAMES = ["Chapéu","Roupa (2)","Arma","Acessório","Calçado","Roupa (6)"]
 var appearance_validator: Callable
 signal equipment_changed
 var feedback := ""
@@ -271,11 +271,11 @@ func equipment_click(slot: int) -> void:
 		var id := int(stack.id)
 		var item: Dictionary = catalog.entries[id]
 		if int(item.slot) != slot:
-			feedback = "Item incompatível com este slot."
+			feedback = "Slot correto: %s (ID %d)." % [SLOT_NAMES[int(item.slot)-1],int(item.slot)] if int(item.slot) in range(1,7) else "Item não equipável."
 			refresh()
 			return
 		if not appearance_validator.is_valid() or not appearance_validator.call(item,slot):
-			feedback = "Arte incompatível com o corpo atual."
+			feedback = "Slot correto, mas arte indisponível para o corpo atual."
 			refresh()
 			return
 		stack.quantity -= 1

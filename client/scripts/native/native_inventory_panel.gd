@@ -26,9 +26,11 @@ var feedback := ""
 const Cell = preload("res://scripts/native/inventory_cell.gd")
 func display_name(id: int) -> String:
 	var item: Dictionary = catalog.entries[id]
-	return String(locale.get(str(id),{}).get("name",item.name))
+	var translated := String(locale.get(str(id),{}).get("name",""))
+	return translated if not translated.is_empty() else String(item.name)
 func display_description(id: int) -> String:
-	return String(locale.get(str(id),{}).get("description",catalog.entries[id].description))
+	var translated := String(locale.get(str(id),{}).get("description",""))
+	return translated if not translated.is_empty() else String(catalog.entries[id].description)
 func item_icon(id: int) -> Texture2D:
 	return icons.texture("%d.bmp" % catalog.entries[id].icon)
 
@@ -51,6 +53,16 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(box)
+	var skin_path := root_path.path_join("menu/Skins/white/Form_RoleStatus_1.bmp")
+	if FileAccess.file_exists(skin_path):
+		var image := Image.load_from_file(skin_path)
+		if image != null and not image.is_empty():
+			var skin := TextureRect.new()
+			skin.texture = ImageTexture.create_from_image(image)
+			skin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			skin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			skin.custom_minimum_size.y = 90
+			box.add_child(skin)
 	status = Label.new()
 	box.add_child(status)
 	var row := HBoxContainer.new()
